@@ -28,7 +28,26 @@ Balance was set with a script, not by hand: standing beside the set-down lantern
 three times in four with little life left; standing far from it, or never setting it down, loses.
 `window.LANTERN` exposes the state and `step()` for such scripts.
 
+## The Blade Remembers (`blade/`)
+You are the sword; the hero holding you has a mind of their own. Four systems that feed each other:
+
+- **The edge.** The blade follows the pointer or a finger as far as the bearer's arm allows. Damage comes from
+  how fast the edge is moving when it passes through something. A blade lying between the bearer and a blow
+  turns the blow; a thrown bone can be cut back at its thrower.
+- **The bearer.** Each class has a temper (the Paladin holds ground, the Rogue hangs back and runs, the
+  Barbarian charges, the Sorcerer keeps away) and a will. Pull past arm's reach and you drag them, as far as
+  their will allows. Five kills together and a bearer grows bold.
+- **Thirst.** Kills fill it. When full, `Space` takes the hand for seven seconds: the body goes where you
+  point and cuts deeper, and it burns the bearer's life.
+- **Engraving and rumour.** A bearer who dies holding you leaves a gift in the steel for good (ward, reach,
+  bloodletting, cinders). You lie on the floor until you gleam at a passer-by. After three dead, Paladins
+  refuse you; after two, Barbarians come looking. Five dead ends the run.
+
+Checked with a script, not by hand: a pointer sweeping through the nearest foe reached wave 15 with 176 kills
+over five bearers in six minutes; a blade held still lost all five bearers in wave 1. `window.BLADE` exposes
+the state, the pointer and `step()`.
+
 ## Seven Worlds (`sevenworlds/`)
 The earlier prototype: one fight run in seven dice-divergent copies under one input. Kept for reference.
 
-The sprites (`hero`, `gaoler`, `crawler`, `revenant`, `boss`) are cut from Hollowbound's art.
+The sprites (`hero`, `gaoler`, `crawler`, `revenant`, `boss`, and `blade/`'s `rogue`, `barbarian`, `sorcerer`) are cut from Hollowbound's art.
