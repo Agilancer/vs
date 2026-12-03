@@ -1,0 +1,505 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forsworn</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=Spectral:ital,wght@0,400;0,600;1,400&display=swap">
+<style>
+/* Layout: the lane on top; under it the command row, then two columns (your oaths, their oaths), then the chronicle. One dark look. */
+:root {
+  color-scheme: dark;
+  --ink: #0b0b10;
+  --stone: #17171f;
+  --stone-hi: #26262f;
+  --bronze: #b08d57;
+  --bronze-dim: #6f5a3a;
+  --oath: #e2c27a;
+  --blood: #d8402e;
+  --steel: #c9d3e6;
+  --text: #d9d4c7;
+  --muted: #8f8b82;
+  --display: 'IM Fell English SC', 'Palatino Linotype', Georgia, serif;
+  --body: 'Spectral', Georgia, 'Times New Roman', serif;
+  --data: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+}
+[hidden] { display: none !important; }
+body {
+  margin: 0; background: var(--ink); color: var(--text); font: 16px/1.45 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px 40px;
+}
+.wrap { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; }
+h1 { font: 400 2rem/1.1 var(--display); color: var(--oath); margin: 0; letter-spacing: .04em; }
+.sub { margin: 0; color: var(--muted); font-style: italic; }
+.coach { margin: 0; min-height: 1.45em; color: var(--oath); font-size: 17px; }
+.stage { position: relative; border: 1px solid var(--bronze-dim); background: #000; }
+canvas { display: block; width: 100%; max-width: 100%; aspect-ratio: 960 / 400; height: auto; cursor: pointer; }
+.veil { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; padding: 16px; background: rgba(6, 6, 10, .84); }
+.veil h2 { font: 400 1.7rem/1.1 var(--display); color: var(--oath); margin: 0; letter-spacing: .05em; }
+.veil p { margin: 0; max-width: 52ch; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible { outline: 2px solid var(--oath); outline-offset: 2px; }
+.plate { background: var(--stone-hi); border: 1px solid var(--bronze); color: var(--bronze); font: 400 1rem var(--display); letter-spacing: .07em; padding: 7px 16px; }
+.plate:hover:not([disabled]) { background: var(--bronze); color: var(--ink); }
+.plate.on { background: var(--bronze); color: var(--ink); }
+.plate.end { border-color: var(--steel); color: var(--steel); margin-left: auto; }
+.plate.end:hover:not([disabled]) { background: var(--steel); color: var(--ink); }
+.plate[disabled] { opacity: .35; cursor: default; }
+.cmd { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.vows { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; }
+.vow { text-align: left; background: var(--stone); border: 1px solid var(--bronze-dim); padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.vow:hover:not([disabled]) { border-color: var(--oath); }
+.vow[disabled] { opacity: .4; cursor: default; }
+.vow b { font: 400 1.05rem var(--display); color: var(--oath); letter-spacing: .05em; }
+.vow i { color: var(--text); }
+.vow span { font-size: 14px; color: var(--muted); }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px 20px; }
+.cols h3 { font: 400 1.05rem var(--display); color: var(--bronze); margin: 0 0 6px; letter-spacing: .05em; }
+.card { border: 1px solid var(--stone-hi); background: var(--stone); padding: 8px 10px; margin-bottom: 6px; min-width: 0; }
+button.card { display: block; width: 100%; text-align: left; }
+.card.sel { border-color: var(--steel); }
+.card.dead { opacity: .35; }
+.card .top { display: flex; justify-content: space-between; gap: 10px; font: 13px var(--data); color: var(--muted); font-variant-numeric: tabular-nums; }
+.card .top b { color: var(--text); font-weight: 600; }
+.card .o { margin: 3px 0 0; font-size: 15px; }
+.card .o em { color: var(--oath); }
+.card .o small { color: var(--muted); font-size: 13px; }
+.card .none { color: var(--muted); font-size: 14px; margin: 3px 0 0; }
+.card .will { margin: 4px 0 0; font: 13px var(--data); color: var(--steel); }
+.card .will.brk { color: var(--oath); }
+.log { margin: 0; padding: 0; list-style: none; font-size: 15px; color: var(--muted); border-top: 1px solid var(--stone-hi); padding-top: 10px; }
+.log li:last-child { color: var(--text); }
+.log .f { color: var(--oath); }
+.how { border-top: 1px solid var(--stone-hi); padding-top: 12px; font-size: 15px; color: var(--muted); margin: 0; }
+.how b { color: var(--text); font-weight: 600; }
+</style>
+
+<main class="wrap">
+  <header>
+    <h1>Forsworn</h1>
+    <p class="sub">Power comes from the promises you make. Victory comes from making them break theirs.</p>
+  </header>
+  <p class="coach" id="coach" aria-live="polite"></p>
+
+  <div class="stage">
+    <canvas id="cv" width="960" height="400" aria-label="A narrow hall seen from the side, ten paces long. Your two heroes on the left, the enemy on the right."></canvas>
+    <div class="veil" id="veil">
+      <h2 id="vHead">Forsworn</h2>
+      <p id="vText">Every fighter here is stronger for an oath, and ruined when it breaks. Swear your own and keep them. Read theirs, and arrange the fight so they cannot.</p>
+      <button class="plate" id="go">Begin</button>
+    </div>
+  </div>
+
+  <div class="cmd" id="cmd">
+    <button class="plate" id="bShove" title="Push an adjacent enemy two paces back">Shove</button>
+    <button class="plate" id="bThrow" title="Mira only: a knife, up to four paces">Throw</button>
+    <button class="plate" id="bGuard" title="Halve the blows that land before your next turn">Guard</button>
+    <button class="plate" id="bSwear">Swear an oath</button>
+    <button class="plate end" id="bEnd">End turn</button>
+  </div>
+  <div class="vows" id="vows" hidden></div>
+
+  <div class="cols">
+    <section><h3>Your oaths</h3><div id="heroes"></div></section>
+    <section><h3>Their oaths</h3><div id="foes"></div></section>
+  </div>
+  <ul class="log" id="log"></ul>
+  <p class="how"><b>Each turn</b> a hero may move once and act once, in either order, and swear one oath for free (three at most). Click a lit pace to move and a ringed enemy to strike. <b>An oath broken</b> strips every oath its owner holds, wounds them, and leaves them shamed: stunned, and taking double. What each enemy will do next is written beside it, and changes as you move.</p>
+</main>
+
+<script>
+(() => {
+const CELLS = 10, CW = 88, X0 = 40, W = 960, H = 400, FLOOR = 330;
+const cv = document.getElementById('cv'), g = cv.getContext('2d');
+const $ = id => document.getElementById(id);
+const cx = c => X0 + c * CW + CW / 2;
+
+const VOW = {
+  standfast: { name: 'Stand Fast', oath: 'I will not give ground.', boon: 'Blows land 2 softer on you.', brk: 'Breaks if you step back or are pushed back.', how: 'Shove it back a pace.' },
+  noquarter: { name: 'No Quarter', oath: 'I will strike every turn.', boon: '+3 to every blow.', brk: 'Breaks if you end a turn without striking.', how: 'Leave it nothing in reach on its turn.' },
+  vengeance: { name: 'Vengeance', oath: 'I strike only the one who last struck me.', boon: 'Double damage against them.', brk: 'Breaks if you strike anyone else while they live.', how: '' },
+  deathmark: { name: 'Death Mark', oath: 'That one dies within three turns.', boon: '+2 against the marked. If it dies in time: heal 10 and act again.', brk: 'Breaks when the third turn ends and it still lives.', how: 'Keep the marked one alive until the count runs out.' },
+  untouched: { name: 'Untouched', oath: 'No blade finds me twice in a round.', boon: 'The first blow each round misses.', brk: '', how: 'Strike it twice in one round.' },
+};
+const HERO_VOWS = ['standfast', 'noquarter', 'vengeance', 'deathmark'];
+const KIND = {
+  paladin:  { name: 'Aldric', title: 'Paladin', img: '../hero.webp', h: 118, hp: 34, dmg: 5, move: 2, reach: 1 },
+  rogue:    { name: 'Mira', title: 'Rogue', img: '../rogue.webp', h: 112, hp: 22, dmg: 3, move: 3, reach: 1, thr: 2 },
+  gaoler:   { name: 'Bone Gaoler', img: '../gaoler.webp', h: 100, hp: 14, dmg: 4, move: 1, reach: 1, seq: ['noquarter'] },
+  revenant: { name: 'Pike Revenant', img: '../revenant.webp', h: 106, hp: 18, dmg: 5, move: 1, reach: 2, vow: 'standfast', push: true },
+  crawler:  { name: 'Cell Crawler', img: '../crawler.webp', h: 60, hp: 10, dmg: 3, move: 3, reach: 1, vow: 'untouched', weak: true },
+  boss:     { name: 'The Executioner', img: '../boss.webp', h: 190, hp: 60, dmg: 7, move: 1, reach: 2, boss: true, seq: ['deathmark', 'standfast', 'noquarter'] },
+};
+const FIGHTS = [
+  { foes: [['gaoler', 6], ['gaoler', 8]], tip: 'A Gaoler swears on its first blow to strike every turn. After that, end your turn with nobody in its reach and the oath breaks.' },
+  { foes: [['revenant', 5], ['crawler', 7], ['gaoler', 9]], tip: 'Three oaths, three ways to break them. They are written under Their oaths.' },
+  { foes: [['boss', 6], ['revenant', 9]], tip: 'The Executioner has marked one of you for death. If the marked one outlives the count, he is forsworn.' },
+];
+const img = {};
+for (const k in KIND) { img[k] = new Image(); img[k].src = KIND[k].img; }
+
+// ---------- the rules, on a plain state object so the same code previews the enemy's turn ----------
+let uid = 1;
+function unit(side, kind, cell) { const K = KIND[kind]; return { id: uid++, side, kind, cell, hp: K.hp, max: K.hp, vows: [], stun: 0, shamed: false, guard: false, moved: false, acted: false, swore: false, struck: false, lastBy: 0, touched: 0, seqI: 0, dead: false }; }
+const alive = (st, side) => st.u.filter(u => !u.dead && (!side || u.side === side));
+const byId = (st, id) => st.u.find(u => u.id === id && !u.dead);
+const at = (st, c) => st.u.find(u => !u.dead && u.cell === c);
+const has = (u, id) => u.vows.find(v => v.id === id);
+const nameOf = u => KIND[u.kind].name;
+function note(st, s, f) { if (st.log) st.log.push({ s, f }); }
+function float(st, u, s, c) { if (st.fx) st.fx.push({ x: cx(u.cell), y: FLOOR - KIND[u.kind].h - 30, s, c, t: 1.5 }); }
+
+function damage(a, d, base) {
+  const K = KIND[a.kind]; let n = base == null ? K.dmg : base;
+  if (has(a, 'noquarter')) n += 3;
+  const dm = has(a, 'deathmark'); if (dm && dm.target === d.id) n += K.boss ? 6 : 2;
+  if (has(a, 'vengeance') && a.lastBy === d.id) n *= 2;
+  if (d.shamed) n *= 2;
+  if (has(d, 'standfast')) n -= KIND[d.kind].boss ? 3 : 2;
+  if (d.guard) n = Math.ceil(n / 2);
+  return Math.max(1, n);
+}
+function forswear(st, u, why) {
+  const n = u.vows.length; if (!n || u.dead) return;
+  const K = KIND[u.kind];
+  u.vows = []; u.shamed = true;
+  if (u.side === 'h') { if (st.phase === 'hero') { u.acted = u.moved = u.swore = true; } else u.stun = 1; }
+  else u.stun = K.boss ? 2 : 1;
+  const pain = u.side === 'h' ? 3 * n : K.boss ? 10 : 6;
+  u.hp -= pain;
+  note(st, nameOf(u) + ' is forsworn: ' + why + ' (' + pain + ' damage, stunned, shamed).', true);
+  float(st, u, 'Forsworn', '#e2c27a');
+  if (st.trace) st.trace.push({ forsworn: u.id });
+  if (u.hp <= 0) die(st, u);
+}
+function die(st, d) {
+  d.dead = true; d.hp = 0;
+  note(st, nameOf(d) + ' falls.');
+  for (const u of st.u) {
+    if (u.dead) continue;
+    if (u.lastBy === d.id) u.lastBy = 0;
+    const dm = has(u, 'deathmark');
+    if (dm && dm.target === d.id) {
+      u.vows = u.vows.filter(v => v !== dm);
+      if (u.side === 'h') { u.hp = Math.min(u.max, u.hp + 10); u.acted = false; u.moved = false; note(st, nameOf(u) + ' kept the Death Mark: healed 10 and may act again.', true); }
+      else { u.hp = Math.min(u.max, u.hp + 15); u.seqI = 0; note(st, nameOf(u) + ' kept his Death Mark and heals 15.', true); }
+      float(st, u, 'Oath kept', '#e2c27a');
+    }
+  }
+}
+function hit(st, a, d, n) {
+  a.struck = true;
+  if (has(d, 'untouched')) {
+    if (!d.touched) { d.touched = 1; note(st, nameOf(d) + ' slips ' + nameOf(a) + '\'s blow.'); float(st, d, 'slips', '#8f8b82'); if (st.trace) st.trace.push({ a: a.id, d: d.id, n: 0 }); return; }
+    forswear(st, d, 'struck twice in a round'); if (d.dead) return; n = damage(a, d, a._base);
+  }
+  d.hp -= n; d.lastBy = a.id;
+  note(st, nameOf(a) + ' strikes ' + nameOf(d) + ' for ' + n + '.');
+  float(st, d, String(n), a.side === 'h' ? '#e9e4d6' : '#ff6a4a');
+  if (st.trace) st.trace.push({ a: a.id, d: d.id, n });
+  if (d.hp <= 0) die(st, d);
+}
+// push a unit `n` paces away from its enemy; returns how far it went
+function push(st, u, n, cap) {
+  const dir = u.side === 'e' ? 1 : -1; let went = 0;
+  for (let i = 0; i < Math.min(n, cap || n); i++) { const c = u.cell + dir; if (c < 0 || c >= CELLS || at(st, c)) break; u.cell = c; went++; }
+  if (went && has(u, 'standfast')) forswear(st, u, 'driven back');
+  return went;
+}
+// --- what a hero may do ---
+function reach(st, u) {                       // cells the hero can walk to
+  const out = [], K = KIND[u.kind];
+  for (const dir of [-1, 1]) for (let i = 1; i <= K.move; i++) { const c = u.cell + dir * i; if (c < 0 || c >= CELLS || at(st, c)) break; out.push(c); }
+  return out;
+}
+function heroMove(st, u, c) { const from = u.cell; u.cell = c; u.moved = true; if (c < from && has(u, 'standfast')) forswear(st, u, 'gave ground'); }
+function heroStrike(st, u, d, thrown) {
+  const K = KIND[u.kind], stray = has(u, 'vengeance') && u.lastBy && byId(st, u.lastBy) && d.id !== u.lastBy;
+  u._base = thrown ? K.thr : null; u.acted = true;
+  hit(st, u, d, damage(u, d, u._base));
+  if (stray && !u.dead) forswear(st, u, 'struck another');
+}
+function heroShove(st, u, d) {
+  u.acted = true;
+  const went = push(st, d, 2, KIND[d.kind].boss ? 1 : 2);
+  note(st, nameOf(u) + ' shoves ' + nameOf(d) + (went ? ' back ' + went + '.' : ', who has nowhere to go.'));
+}
+function endHeroes(st) {
+  for (const u of alive(st, 'h')) {
+    if (u.skip) continue;
+    if (has(u, 'noquarter') && !u.struck) forswear(st, u, 'ended a turn without striking');
+    const dm = has(u, 'deathmark'); if (dm && !u.dead && --dm.t <= 0 && byId(st, dm.target)) forswear(st, u, 'the marked one still lives');
+  }
+}
+// --- what an enemy does, in full ---
+function swearNext(st, e) {
+  const K = KIND[e.kind]; if (!K.seq || e.vows.length || e.seqI >= K.seq.length) return;
+  const id = K.seq[e.seqI], v = { id };
+  if (id === 'noquarter' && !e.struck) return;      // sworn in the heat of it, on the first blow landed
+  e.seqI++;
+  if (id === 'deathmark') { const H = alive(st, 'h'); if (!H.length) return; v.target = H.reduce((m, h) => (h.hp < m.hp ? h : m)).id; v.t = 3; note(st, nameOf(e) + ' swears: ' + nameOf(byId(st, v.target)) + ' dies within three turns.', true); }
+  else note(st, nameOf(e) + ' swears: ' + VOW[id].oath, true);
+  e.vows.push(v);
+}
+function enemyAct(st, e) {
+  const K = KIND[e.kind];
+  if (e.stun > 0) { e.stun--; return; }
+  e.shamed = false; e.struck = false;
+  swearNext(st, e);
+  const Hs = alive(st, 'h'); if (!Hs.length) return;
+  const dm = has(e, 'deathmark'), dist = h => Math.abs(h.cell - e.cell);
+  let t = dm && byId(st, dm.target);
+  if (!t) t = K.weak ? Hs.reduce((m, h) => (h.hp < m.hp ? h : m)) : Hs.reduce((m, h) => (dist(h) < dist(m) || (dist(h) === dist(m) && h.hp < m.hp) ? h : m));
+  for (let i = 0; i < K.move && dist(t) > K.reach; i++) { const c = e.cell + Math.sign(t.cell - e.cell); if (at(st, c)) break; e.cell = c; }
+  const inR = Hs.filter(h => dist(h) <= K.reach);
+  const v = inR.includes(t) ? t : inR.sort((a, b) => dist(a) - dist(b))[0];
+  if (v) { e._base = null; hit(st, e, v, damage(e, v)); if (K.push && !v.dead && push(st, v, 1)) note(st, nameOf(v) + ' is driven back a pace.'); swearNext(st, e); }
+  if (e.dead) return;
+  if (has(e, 'noquarter') && !e.struck) forswear(st, e, 'found nothing to strike');
+  const d2 = has(e, 'deathmark'); if (d2 && --d2.t <= 0 && byId(st, d2.target)) forswear(st, e, nameOf(byId(st, d2.target)) + ' still lives');
+}
+const order = st => alive(st, 'e').sort((a, b) => a.cell - b.cell);
+function startHeroes(st) {
+  st.phase = 'hero'; st.round++;
+  for (const u of st.u) { u.touched = 0; if (u.side !== 'h' || u.dead) continue; u.guard = false; u.shamed = false; u.moved = u.acted = u.swore = u.struck = false; u.skip = false; if (u.stun > 0) { u.stun--; u.skip = u.moved = u.acted = u.swore = true; } }
+}
+// what the enemy will do if the heroes end their turn now
+function forecast(st) {
+  const c = JSON.parse(JSON.stringify({ u: st.u, round: st.round, phase: 'hero' })); c.trace = [];
+  endHeroes(c); c.phase = 'enemy';
+  const out = {};
+  for (const e0 of order(c)) {
+    const e = c.u.find(u => u.id === e0.id); if (e.dead) continue;
+    const from = c.trace.length, stunned = e.stun > 0;
+    enemyAct(c, e);
+    const tr = c.trace.slice(from), blow = tr.find(x => x.a === e.id), fs = tr.some(x => x.forsworn === e.id);
+    let s = stunned ? 'Stunned.' : blow ? 'Will strike ' + nameOf(c.u.find(u => u.id === blow.d)) + (blow.n ? ' for ' + blow.n : ' (slipped)') + '.' : 'Cannot strike.';
+    if (fs) s += ' Its oath will break.';
+    out[e.id] = { s, fs, cell: e.cell };
+  }
+  out.heroBreak = c.trace.filter(x => x.forsworn && st.u.find(u => u.id === x.forsworn).side === 'h').map(x => x.forsworn);
+  return out;
+}
+
+// ---------- the game around the rules ----------
+let S, sel = 0, mode = 'auto', pick = null, busy = false, plan = {}, fight = 0, FAST = false;
+function newFight(n, keep) {
+  fight = n;
+  const old = keep ? S.u.filter(u => u.side === 'h') : null;
+  S = { u: [], round: 0, phase: 'hero', log: [], fx: [] };
+  const pal = unit('h', 'paladin', 2), rog = unit('h', 'rogue', 1);
+  if (old) for (const [nu, k] of [[pal, 'paladin'], [rog, 'rogue']]) { const o = old.find(u => u.kind === k); if (!o || o.dead) { nu.dead = true; nu.hp = 0; } else nu.hp = Math.min(nu.max, o.hp + 8); }
+  S.u.push(pal, rog);
+  for (const [k, c] of FIGHTS[n].foes) { const e = unit('e', k, c); if (KIND[k].vow) e.vows.push({ id: KIND[k].vow }); S.u.push(e); }
+  for (const e of alive(S, 'e')) swearNext(S, e);
+  startHeroes(S);
+  sel = (alive(S, 'h')[0] || {}).id || 0; mode = 'auto'; pick = null;
+  note(S, 'Fight ' + (n + 1) + ' of ' + FIGHTS.length + '.');
+  refresh();
+}
+function settle() {
+  if (!alive(S, 'h').length) return finish(false);
+  if (!alive(S, 'e').length) {
+    if (fight + 1 >= FIGHTS.length) return finish(true);
+    busy = true; refresh();
+    const next = () => { busy = false; newFight(fight + 1, true); };
+    if (FAST) next(); else setTimeout(next, 1400);
+    return true;
+  }
+  return false;
+}
+function finish(won) {
+  busy = true; S.over = true; S.won = won;
+  $('vHead').textContent = won ? 'The Executioner is forsworn and fallen' : 'Your oaths die with you';
+  $('vText').textContent = won ? 'Every oath in the hall was broken but yours.' : 'You fell in fight ' + (fight + 1) + ' of ' + FIGHTS.length + '. Read what they have sworn before you swear anything yourself.';
+  $('go').textContent = 'Fight again'; $('veil').hidden = false; refresh();
+  return true;
+}
+function endTurn() {
+  if (busy || S.phase !== 'hero') return;
+  $('vows').hidden = true; mode = 'auto'; pick = null;
+  endHeroes(S); S.phase = 'enemy'; busy = true; refresh();
+  if (settle()) return;
+  const q = order(S).map(e => e.id);
+  const step = () => {
+    if (!alive(S, 'h').length || !alive(S, 'e').length) { busy = false; if (!settle()) { startHeroes(S); pickNext(); refresh(); } return; }
+    const id = q.shift();
+    if (id == null) { busy = false; startHeroes(S); pickNext(); refresh(); return; }
+    const e = byId(S, id); if (e) enemyAct(S, e);
+    refresh();
+    if (FAST) step(); else setTimeout(step, e ? 650 : 0);
+  };
+  if (FAST) step(); else setTimeout(step, 450);
+}
+function pickNext() { const h = alive(S, 'h').find(u => !u.acted || !u.moved); sel = h ? h.id : (alive(S, 'h')[0] || {}).id || 0; }
+const hero = () => byId(S, sel);
+function strikeable(u, thrown) { const r = thrown ? 4 : KIND[u.kind].reach; return alive(S, 'e').filter(e => Math.abs(e.cell - u.cell) <= r); }
+function after() { mode = 'auto'; pick = null; const h = hero(); if (!settle()) { if (!h || (h.acted && h.moved)) pickNext(); refresh(); } }
+
+cv.addEventListener('click', ev => {
+  if (busy || S.phase !== 'hero' || S.over) return;
+  const r = cv.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width * W;
+  const c = Math.floor((x - X0) / CW); if (c < 0 || c >= CELLS) return;
+  const who = at(S, c), h = hero();
+  if (who && who.side === 'h') { sel = who.id; mode = 'auto'; pick = null; return refresh(); }
+  if (!h) return;
+  if (pick) { if (who && who.side === 'e') { h.vows.push({ id: 'deathmark', target: who.id, t: 3 }); h.swore = true; note(S, nameOf(h) + ' swears: ' + nameOf(who) + ' dies within three turns.', true); } return after(); }
+  if (who && who.side === 'e') {
+    if (h.acted) return;
+    if (mode === 'shove') { if (Math.abs(who.cell - h.cell) === 1) { heroShove(S, h, who); after(); } return; }
+    if (mode === 'throw') { if (strikeable(h, true).includes(who)) { heroStrike(S, h, who, true); after(); } return; }
+    if (strikeable(h).includes(who)) { heroStrike(S, h, who); after(); }
+    return;
+  }
+  if (!who && !h.moved && reach(S, h).includes(c)) { heroMove(S, h, c); after(); }
+});
+$('bShove').onclick = () => { mode = mode === 'shove' ? 'auto' : 'shove'; pick = null; refresh(); };
+$('bThrow').onclick = () => { mode = mode === 'throw' ? 'auto' : 'throw'; pick = null; refresh(); };
+$('bGuard').onclick = () => { const h = hero(); if (!h || h.acted || busy) return; h.guard = true; h.acted = true; note(S, nameOf(h) + ' guards.'); after(); };
+$('bSwear').onclick = () => { $('vows').hidden = !$('vows').hidden; refresh(); };
+$('bEnd').onclick = endTurn;
+$('go').onclick = () => { $('veil').hidden = true; busy = false; uid = 1; newFight(0, false); };
+addEventListener('keydown', e => { if (e.code === 'Enter' && $('veil').hidden) endTurn(); });
+
+// ---------- the page ----------
+function el(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+function oathLine(u, v) {
+  const p = el('p', 'o'), V = VOW[v.id];
+  let s = V.oath;
+  if (v.id === 'deathmark') { const t = byId(S, v.target); s = (t ? nameOf(t) : 'That one') + ' dies within ' + v.t + (v.t === 1 ? ' turn.' : ' turns.'); }
+  p.append(el('em', '', V.name + ': '), '"' + s + '" ');
+  p.append(el('small', '', u.side === 'h' ? V.boon + ' ' + V.brk : 'Break it: ' + V.how));
+  return p;
+}
+function refresh() {
+  plan = S.phase === 'hero' && !S.over ? forecast(S) : {};
+  const h = hero(), can = !busy && S.phase === 'hero' && !S.over && h;
+  $('bShove').disabled = !(can && !h.acted && alive(S, 'e').some(e => Math.abs(e.cell - h.cell) === 1));
+  $('bThrow').disabled = !(can && !h.acted && KIND[h.kind].thr && strikeable(h, true).length);
+  $('bGuard').disabled = !(can && !h.acted);
+  $('bSwear').disabled = !(can && !h.swore && h.vows.length < 3);
+  $('bEnd').disabled = busy || S.phase !== 'hero' || !!S.over;
+  $('bShove').classList.toggle('on', mode === 'shove'); $('bThrow').classList.toggle('on', mode === 'throw');
+  $('bSwear').classList.toggle('on', !$('vows').hidden);
+  if ($('bSwear').disabled) $('vows').hidden = true;
+
+  const vb = $('vows'); vb.textContent = '';
+  if (!vb.hidden && h) for (const id of HERO_VOWS) {
+    const V = VOW[id], b = el('button', 'vow');
+    b.append(el('b', '', V.name), el('i', '', '"' + V.oath + '"'), el('span', '', V.boon), el('span', '', V.brk));
+    b.disabled = !!has(h, id);
+    b.onclick = () => {
+      vb.hidden = true;
+      if (id === 'deathmark') { pick = 'mark'; mode = 'auto'; return refresh(); }
+      h.vows.push({ id }); h.swore = true; note(S, nameOf(h) + ' swears: ' + V.oath, true); refresh();
+    };
+    vb.appendChild(b);
+  }
+
+  const hb = $('heroes'); hb.textContent = '';
+  for (const u of S.u.filter(u => u.side === 'h')) {
+    const K = KIND[u.kind], c = el('button', 'card' + (u.id === sel ? ' sel' : '') + (u.dead ? ' dead' : ''));
+    const top = el('div', 'top'); top.append(el('b', '', K.name + ' the ' + K.title), el('span', '', u.dead ? 'fallen' : u.hp + '/' + u.max + ' life' + (u.skip ? ', stunned' : (u.moved ? '' : ', may move') + (u.acted ? '' : ', may act'))));
+    c.appendChild(top);
+    if (!u.vows.length) c.appendChild(el('p', 'none', u.dead ? '' : 'No oath sworn.'));
+    for (const v of u.vows) c.appendChild(oathLine(u, v));
+    if (plan.heroBreak && plan.heroBreak.includes(u.id)) c.appendChild(el('p', 'will brk', 'If you end the turn now, this oath breaks.'));
+    c.onclick = () => { if (!u.dead && !busy) { sel = u.id; mode = 'auto'; pick = null; refresh(); } };
+    hb.appendChild(c);
+  }
+  const fb = $('foes'); fb.textContent = '';
+  for (const u of alive(S, 'e')) {
+    const K = KIND[u.kind], c = el('div', 'card');
+    const top = el('div', 'top'); top.append(el('b', '', K.name), el('span', '', u.hp + '/' + u.max + ' life' + (u.shamed ? ', shamed' : '')));
+    c.appendChild(top);
+    if (!u.vows.length) c.appendChild(el('p', 'none', u.shamed ? 'Forsworn. It takes double.' : K.seq && u.seqI < K.seq.length ? 'On its first blow it will swear: "' + VOW[K.seq[u.seqI]].oath + '"' : 'No oath left.'));
+    for (const v of u.vows) c.appendChild(oathLine(u, v));
+    const p = plan[u.id]; if (p) c.appendChild(el('p', 'will' + (p.fs ? ' brk' : ''), p.s));
+    fb.appendChild(c);
+  }
+  const lg = $('log'); lg.textContent = '';
+  for (const l of S.log.slice(-6)) lg.appendChild(el('li', l.f ? 'f' : '', l.s));
+
+  let tip = '';
+  if (S.over) tip = '';
+  else if (busy) tip = S.phase === 'enemy' ? 'They move.' : '';
+  else if (pick) tip = 'Click the enemy to mark for death.';
+  else if (mode === 'shove') tip = 'Click an adjacent enemy to shove it back.';
+  else if (mode === 'throw') tip = 'Click an enemy within four paces.';
+  else if (plan.heroBreak && plan.heroBreak.length) tip = 'Careful: ending the turn now breaks one of your own oaths.';
+  else if (S.round === 1) tip = FIGHTS[fight].tip;
+  else if (Object.values(plan).some(p => p && p.fs)) tip = 'As things stand, an enemy oath breaks on their turn.';
+  else tip = h ? nameOf(h) + ': ' + (h.moved ? '' : 'move, ') + (h.acted ? '' : 'act, ') + 'or end the turn.' : '';
+  $('coach').textContent = tip;
+}
+
+// ---------- drawing ----------
+let T = 0;
+function figure(im, x, y, hgt, face, a) {
+  if (!im.complete || !im.naturalWidth) return;
+  const sc = hgt / im.naturalHeight, w = im.naturalWidth * sc;
+  g.save(); g.translate(x, y); g.scale(face, 1); g.globalAlpha = a; g.drawImage(im, -w / 2, -hgt, w, hgt); g.restore();
+}
+function draw() {
+  T += 1 / 60;
+  g.fillStyle = '#0a0a10'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#12121a';
+  for (let y = 0; y < FLOOR; y += 36) for (let x = (y / 36 % 2) * 48 - 48; x < W; x += 96) g.fillRect(x + 1, y + 1, 94, 34);
+  g.globalCompositeOperation = 'lighter';
+  for (const x of [240, 720]) { const gr = g.createRadialGradient(x, 150, 10, x, 150, 380); gr.addColorStop(0, 'rgba(230,150,80,.3)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, W, FLOOR); }
+  g.globalCompositeOperation = 'source-over';
+  g.fillStyle = '#060608'; g.fillRect(0, FLOOR, W, H - FLOOR);
+  const h = hero(), live = !busy && S.phase === 'hero' && !S.over && h;
+  const walk = live && !h.moved && mode === 'auto' && !pick ? reach(S, h) : [];
+  for (let c = 0; c < CELLS; c++) {
+    const x = X0 + c * CW;
+    g.fillStyle = c % 2 ? '#15151c' : '#111117'; g.fillRect(x + 1, FLOOR + 2, CW - 2, 40);
+    if (walk.includes(c)) { const bad = c < h.cell && has(h, 'standfast'); g.fillStyle = bad ? 'rgba(216,64,46,.35)' : 'rgba(201,211,230,.25)'; g.fillRect(x + 1, FLOOR + 2, CW - 2, 40); }
+  }
+  g.fillStyle = '#3d3122'; g.fillRect(0, FLOOR, W, 2);
+
+  let ring = [];
+  if (live) ring = pick ? alive(S, 'e') : h.acted ? [] : mode === 'shove' ? alive(S, 'e').filter(e => Math.abs(e.cell - h.cell) === 1) : strikeable(h, mode === 'throw');
+  const marked = new Set(); for (const u of alive(S)) { const dm = has(u, 'deathmark'); if (dm) marked.add(dm.target); }
+  for (const u of alive(S).sort((a, b) => KIND[b.kind].h - KIND[a.kind].h)) {
+    const K = KIND[u.kind], x = cx(u.cell), bob = Math.sin(T * 3 + u.id) * 1.5;
+    if (u.id === sel && live) { g.strokeStyle = '#c9d3e6'; g.lineWidth = 2; g.beginPath(); g.ellipse(x, FLOOR + 6, 34, 9, 0, 0, 7); g.stroke(); }
+    if (ring.includes(u)) { g.strokeStyle = pick ? '#e2c27a' : '#d8402e'; g.lineWidth = 2; g.setLineDash([5, 4]); g.lineDashOffset = -T * 20; g.beginPath(); g.ellipse(x, FLOOR + 6, 38, 10, 0, 0, 7); g.stroke(); g.setLineDash([]); }
+    figure(img[u.kind], x, FLOOR + 3 + bob, K.h, u.side === 'h' ? 1 : -1, u.shamed || u.stun ? .55 : 1);
+    if (u.guard) { g.strokeStyle = '#c9d3e6'; g.lineWidth = 3; g.beginPath(); g.arc(x + 26, FLOOR - 50, 30, -1, 1); g.stroke(); }
+    // life
+    g.fillStyle = '#000'; g.fillRect(x - 30, FLOOR + 12, 60, 6);
+    g.fillStyle = u.side === 'h' ? '#c9d3e6' : '#d8402e'; g.fillRect(x - 30, FLOOR + 12, 60 * Math.max(0, u.hp / u.max), 6);
+    g.font = '12px ui-monospace, Menlo, monospace'; g.textAlign = 'center'; g.fillStyle = '#d9d4c7'; g.fillText(u.hp + '', x, FLOOR + 32);
+    // oaths as pennants over the head
+    let y = FLOOR - K.h - 16;
+    g.font = "13px 'IM Fell English SC', Georgia, serif";
+    for (const v of u.vows) {
+      const s = VOW[v.id].name + (v.id === 'deathmark' ? ' ' + v.t : ''), w = g.measureText(s).width + 12;
+      g.fillStyle = 'rgba(20,16,8,.9)'; g.fillRect(x - w / 2, y - 14, w, 18); g.strokeStyle = '#e2c27a'; g.lineWidth = 1; g.strokeRect(x - w / 2 + .5, y - 13.5, w - 1, 17);
+      g.fillStyle = '#e2c27a'; g.fillText(s, x, y); y -= 21;
+    }
+    if (u.shamed || u.stun) { g.fillStyle = '#8f8b82'; g.fillText(u.shamed ? 'Forsworn' : 'Stunned', x, y); y -= 18; }
+    if (marked.has(u.id)) { g.fillStyle = '#d8402e'; g.fillText('Marked', x, y); y -= 18; }
+    const p = plan[u.id];
+    if (p && u.side === 'e') { g.font = '12px ui-monospace, Menlo, monospace'; g.fillStyle = p.fs ? '#e2c27a' : '#8f8b82'; g.fillText(p.fs ? 'oath breaks' : p.s.replace('Will strike ', '> ').replace(' for ', ' ').replace('Cannot strike', 'no blow').replace('.', ''), x, FLOOR + 54); }
+  }
+  for (let j = S.fx.length - 1; j >= 0; j--) {
+    const f = S.fx[j]; f.t -= 1 / 60; f.y -= .5;
+    g.globalAlpha = Math.min(1, f.t * 2); g.fillStyle = f.c; g.textAlign = 'center'; g.font = "22px 'IM Fell English SC', Georgia, serif"; g.fillText(f.s, f.x, f.y);
+    g.globalAlpha = 1; if (f.t <= 0) S.fx.splice(j, 1);
+  }
+  requestAnimationFrame(draw);
+}
+
+S = { u: [], round: 0, phase: 'hero', log: [], fx: [], over: true };
+uid = 1; newFight(0, false); busy = true; refresh();
+window.OATH = {
+  get S() { return S; }, get fight() { return fight; }, get plan() { return plan; }, set fast(v) { FAST = v; },
+  KIND, alive, at, has, reach, forecast, endHeroes, enemyAct, order, byId, heroMove, heroStrike, heroShove, endTurn, refresh, settle, strikeable,
+  start() { $('go').onclick(); }, swear(u, id, target) { u.vows.push(id === 'deathmark' ? { id, target, t: 3 } : { id }); u.swore = true; },
+};
+requestAnimationFrame(draw);
+})();
+</script>

@@ -7,6 +7,25 @@ no build step, no dependencies.
 python3 -m http.server 8300     # from the repo root, then open http://localhost:8300/
 ```
 
+## Forsworn (`oath/`)
+Turn-based, two heroes against a line of enemies in a hall ten paces long. The whole system is oaths:
+
+- **An oath is a rule you bind yourself to, for power.** Stand Fast (never give ground: blows land softer),
+  No Quarter (strike every turn: +3 damage), Vengeance (strike only whoever last struck you: double),
+  Death Mark (that one dies within three turns: a bonus against it, and heal and act again if kept).
+  One new oath a turn, three at most.
+- **A broken oath ruins its owner**: every oath they hold is stripped, they are wounded for each, stunned, and
+  take double damage while shamed. The more you have sworn, the stronger you are and the less you can do.
+- **Enemies are sworn too, and their oath is their weakness.** A Gaoler swears on its first blow to strike
+  every turn: leave it nothing in reach. A Revenant will not give ground: shove it. A Crawler is never
+  touched twice in a round: touch it twice. The Executioner marks one of you for death: keep them alive.
+- **Everything is open.** Each enemy's next action is written beside it and recomputed as you move, including
+  "its oath will break" and a warning when ending the turn would break one of yours.
+
+Checked with a script that looks one turn ahead: allowed to swear, it wins all three fights (14 turns, 15 and
+22 life left); forbidden to swear, the same script dies in the second fight. Not played by hand.
+`window.OATH` exposes the rules as plain functions on a state object.
+
 ## The Blade Remembers (`index.html`, the front page)
 You are the sword; the hero holding you has a mind of their own. Four systems that feed each other:
 
