@@ -7,7 +7,7 @@ no build step, no dependencies.
 python3 -m http.server 8300     # from the repo root, then open http://localhost:8300/
 ```
 
-## Forsworn (`oath/`)
+## Forsworn (`index.html`, the front page)
 Turn-based, two heroes against a line of enemies in a hall ten paces long. The whole system is oaths:
 
 - **An oath is a rule you bind yourself to, for power.** Stand Fast (never give ground: blows land softer),
@@ -26,7 +26,7 @@ Checked with a script that looks one turn ahead: allowed to swear, it wins all t
 22 life left); forbidden to swear, the same script dies in the second fight. Not played by hand.
 `window.OATH` exposes the rules as plain functions on a state object.
 
-## The Blade Remembers (`index.html`, the front page)
+## The Blade Remembers (`blade/`)
 You are the sword; the hero holding you has a mind of their own. Four systems that feed each other:
 
 - **The edge.** The blade follows the pointer or a finger as far as the bearer's arm allows. Damage comes from
