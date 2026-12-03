@@ -1,0 +1,525 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Blade Remembers</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=Spectral:ital,wght@0,400;0,600;1,400&display=swap">
+<style>
+/* Layout: the hall, a status line and a coach line over it, the engravings under it, then the rules. One dark look. */
+:root {
+  color-scheme: dark;
+  --ink: #0b0b10;
+  --stone: #17171f;
+  --stone-hi: #26262f;
+  --bronze: #b08d57;
+  --bronze-dim: #6f5a3a;
+  --steel: #c9d3e6;
+  --blood: #d8402e;
+  --text: #d9d4c7;
+  --muted: #8f8b82;
+  --display: 'IM Fell English SC', 'Palatino Linotype', Georgia, serif;
+  --body: 'Spectral', Georgia, 'Times New Roman', serif;
+  --data: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+}
+[hidden] { display: none !important; }
+body {
+  margin: 0; background: var(--ink); color: var(--text); font: 16px/1.5 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px 40px;
+}
+.wrap { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; }
+h1 { font: 400 2rem/1.1 var(--display); color: var(--steel); margin: 0; letter-spacing: .04em; }
+.sub { margin: 0; color: var(--muted); font-style: italic; }
+.hud { display: flex; flex-wrap: wrap; gap: 6px 20px; align-items: center; font: 13px var(--data); color: var(--muted); font-variant-numeric: tabular-nums; }
+.hud b { color: var(--text); font-weight: 600; }
+.bar { display: inline-block; width: 96px; height: 7px; background: var(--stone-hi); vertical-align: middle; }
+.bar i { display: block; height: 100%; width: 0; background: var(--steel); }
+.bar.thirst i { background: var(--blood); }
+.coach { margin: 0; min-height: 1.5em; color: var(--steel); font-size: 17px; }
+.stage { position: relative; border: 1px solid var(--bronze-dim); background: #000; touch-action: none; }
+canvas { display: block; width: 100%; max-width: 100%; aspect-ratio: 960 / 540; height: auto; cursor: crosshair; touch-action: none; }
+.veil { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; padding: 16px; background: rgba(6, 6, 10, .82); }
+.veil h2 { font: 400 1.7rem/1.1 var(--display); color: var(--steel); margin: 0; letter-spacing: .05em; }
+.veil p { margin: 0; max-width: 50ch; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible { outline: 2px solid var(--steel); outline-offset: 2px; }
+.plate { background: var(--stone-hi); border: 1px solid var(--bronze); color: var(--bronze); font: 400 1.05rem var(--display); letter-spacing: .08em; padding: 8px 22px; }
+.plate:hover { background: var(--bronze); color: var(--ink); }
+.plate.take { border-color: var(--blood); color: var(--blood); }
+.plate.take:hover { background: var(--blood); color: var(--ink); }
+.plate[disabled] { opacity: .35; cursor: default; }
+.under { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+.runes { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; font: 13px var(--data); color: var(--muted); }
+.rune { border: 1px solid var(--bronze-dim); padding: 2px 8px; color: var(--text); }
+.rune b { color: var(--bronze); font-weight: 400; }
+.how { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px 26px; border-top: 1px solid var(--stone-hi); padding-top: 14px; }
+.how div { min-width: 0; }
+.how h3 { font: 400 1.05rem var(--display); color: var(--bronze); margin: 0 0 2px; letter-spacing: .05em; }
+.how p { margin: 0; font-size: 15px; }
+.foot { margin: 0; font-size: 14px; color: var(--muted); }
+.foot a { color: var(--bronze); }
+kbd { font: 12px var(--data); border: 1px solid var(--bronze-dim); padding: 0 5px; color: var(--steel); white-space: nowrap; }
+</style>
+
+<main class="wrap">
+  <header>
+    <h1>The Blade Remembers</h1>
+    <p class="sub">You are the sword. The hand that holds you has a mind of its own.</p>
+  </header>
+
+  <div class="hud">
+    <span><b id="hHost">-</b></span>
+    <span>Life <span class="bar"><i id="hLife"></i></span></span>
+    <span>Thirst <span class="bar thirst"><i id="hThirst"></i></span></span>
+    <span>Wave <b id="hWave">1</b></span>
+    <span>Kills <b id="hKills">0</b></span>
+    <span>Hands left <b id="hHands">5</b></span>
+  </div>
+  <p class="coach" id="coach" aria-live="polite"></p>
+
+  <div class="stage">
+    <canvas id="cv" width="960" height="540" aria-label="A castle hall. A hero holds a sword that follows your pointer."></canvas>
+    <div class="veil" id="veil">
+      <h2 id="vHead">The Blade Remembers</h2>
+      <p id="vText">Move the pointer and the blade follows, as far as your bearer's arm allows. Fast cuts bite. Hold the blade between your bearer and a blow to turn it. Your bearer walks where they choose: pull hard and you may drag them.</p>
+      <button class="plate" id="go">Be drawn</button>
+    </div>
+  </div>
+
+  <div class="under">
+    <button class="plate take" id="take" disabled>Take the hand</button>
+    <div class="runes" id="runes"><span>Nothing is engraved yet. A bearer who dies holding you leaves their gift in the steel.</span></div>
+  </div>
+
+  <section class="how">
+    <div><h3>Cut</h3><p>The blade follows your pointer or finger. Damage comes from how fast the edge is moving when it passes through something.</p></div>
+    <div><h3>Turn a blow</h3><p>If the blade lies between your bearer and a strike when it lands, the strike is turned. Thrown bones can be cut back at the thrower.</p></div>
+    <div><h3>The bearer</h3><p>Each has a temper. The Paladin holds ground, the Rogue hangs back and runs when hurt, the Barbarian charges, the Sorcerer keeps away. Pull past arm's reach to drag them; the strong-willed resist.</p></div>
+    <div><h3>Thirst</h3><p>Kills fill it. When full, <kbd>Space</kbd> takes the hand: for seven seconds the body goes where you point and cuts deeper, and it burns the bearer's life.</p></div>
+    <div><h3>Engraving</h3><p>A bearer who dies holding you leaves a gift for good: the Paladin's ward, the Rogue's reach, the Barbarian's bloodletting, the Sorcerer's cinders.</p></div>
+    <div><h3>The next hand</h3><p>On the floor, click to gleam when someone walks near. Word of you spreads: after three dead, Paladins will not touch you, and Barbarians come looking.</p></div>
+  </section>
+  <p class="foot">Other prototypes: <a href="../">Forsworn</a>, <a href="../lanternfall/">Lanternfall</a> and <a href="../sevenworlds/">Seven Worlds</a>.</p>
+</main>
+
+<script>
+(() => {
+const W = 960, H = 540, FLOOR = 470, DT = 1 / 60, HANDS = 5;
+const cv = document.getElementById('cv'), g = cv.getContext('2d');
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.random() * a.length | 0];
+
+const img = {};
+for (const [n, src] of [['paladin', '../hero.webp'], ['rogue', '../rogue.webp'], ['barbarian', '../barbarian.webp'], ['sorcerer', '../sorcerer.webp'], ['gaoler', '../gaoler.webp'], ['crawler', '../crawler.webp'], ['spitter', '../revenant.webp']]) {
+  img[n] = new Image(); img[n].src = src;
+}
+
+// the bearers: what they are like, and what they leave in the steel
+const CLASS = {
+  paladin:   { title: 'Paladin', hp: 140, spd: 70, will: .7, keep: 80, flee: .12, gift: 'ward', hello: 'A fine blade. Stay by me.', hurt: 'Hold... hold the line.', drag: 'I choose my own ground.', bond: 'It guards me like a brother.' },
+  rogue:     { title: 'Rogue', hp: 80, spd: 125, will: .3, keep: 210, flee: .5, gift: 'reach', hello: 'Finders keepers.', hurt: 'Too many! I am leaving!', drag: 'Hey, hey, not that way!', bond: 'With this, I fear nothing.' },
+  barbarian: { title: 'Barbarian', hp: 120, spd: 100, will: .88, keep: 50, flee: 0, gift: 'blood', hello: 'A killer\'s sword. Mine.', hurt: 'More! Send more!', drag: 'I go where I please, sword.', bond: 'We are the same, you and I.' },
+  sorcerer:  { title: 'Sorcerer', hp: 70, spd: 80, will: .45, keep: 240, flee: .4, gift: 'cinder', hello: 'Curious. It hums.', hurt: 'This was a mistake.', drag: 'Stop pulling me!', bond: 'I begin to understand it.' },
+};
+const GIFT = {
+  ward:   ['Ward', 'a turned blow heals the bearer'],
+  reach:  ['Reach', 'the blade is a quarter longer'],
+  blood:  ['Bloodletting', 'a kill heals the bearer'],
+  cinder: ['Cinders', 'fast cuts burn for more'],
+};
+const NAMES = ['Aldric', 'Mira', 'Osk', 'Ysolde', 'Bram', 'Tessaly', 'Corwin', 'Hesper', 'Garrick', 'Linnet', 'Wulf', 'Odile', 'Fenn', 'Maud'];
+const FOE = {
+  gaoler:  { name: 'Bone Gaoler', h: 78, r: 26, cy: 40, hp: 60, spd: 70, range: 46, wind: .7, dmg: 12, rec: .8, thirst: .12 },
+  crawler: { name: 'Cell Crawler', h: 42, r: 20, cy: 18, hp: 26, spd: 165, range: 36, wind: .4, dmg: 6, rec: .6, thirst: .08 },
+  spitter: { name: 'Rust Pike Revenant', h: 82, r: 26, cy: 42, hp: 44, spd: 55, range: 330, wind: .6, dmg: 10, rec: 2, thirst: .14, throws: true },
+};
+
+let S, best = 0;
+try { best = +localStorage.getItem('blade_best') || 0; } catch (e) {}
+const P = { x: 480, y: 300 };          // the pointer, in hall units
+let wantTake = false, wantGleam = false;
+
+function reset() {
+  S = {
+    t: 0, running: false, over: false, wave: 0, kills: 0, buried: 0, thirst: 0, taken: 0, rest: 0,
+    host: null, foes: [], shots: [], fx: [], folk: [], folkT: 1, gifts: { ward: 0, reach: 0, blood: 0, cinder: 0 }, graves: [],
+    blade: { ang: -1, ext: 0, hx: 0, hy: 0, tx: 0, ty: 0, px: 0, py: 0, v: 0, vx: 0, vy: 0, trail: [] },
+    lie: { x: 480 }, said: {},
+  };
+  take(makeHost('paladin', 'Aldric', 480));
+  spawn(0);
+  runes();
+}
+function makeHost(cls, name, x) {
+  const C = CLASS[cls];
+  return { cls, name, x, hp: C.hp, max: C.hp, face: 1, hurt: 0, bond: 0, will: C.will, line: '', lineT: 0, gripe: 0 };
+}
+function take(h) { S.host = h; say(h, CLASS[h.cls].hello, 2.6); S.blade.trail.length = 0; }
+function say(h, s, t) { h.line = s; h.lineT = t || 2.2; }
+function spawn(n) {
+  S.wave = n; S.foes = []; S.shots = [];
+  const count = 3 + n;
+  for (let i = 0; i < count; i++) {
+    const kind = n >= 1 && i % 4 === 3 ? 'spitter' : n >= 1 && i % 3 === 1 ? 'crawler' : 'gaoler';
+    const left = i % 2 === 0, K = FOE[kind];
+    S.foes.push({ kind, x: left ? -50 - i * 80 : W + 50 + i * 80, hp: K.hp, face: left ? 1 : -1, st: 'walk', t: rnd(0, 1), hurt: 0, cut: 0, dead: false });
+  }
+}
+const bladeLen = () => 92 * (1 + .25 * S.gifts.reach);
+const ARM = 46;
+
+function fx(x, y, s, c, big) { S.fx.push({ x: clamp(x, 70, W - 70), y, s, c, big, t: big ? 1.6 : .8 }); }
+function spark(x, y, c) { for (let i = 0; i < 8; i++) S.fx.push({ sp: 1, x, y, vx: rnd(-220, 220), vy: rnd(-260, 40), c, t: rnd(.2, .45) }); }
+
+// segment (ax,ay)-(bx,by) against a circle
+function segCircle(ax, ay, bx, by, cx, cy, r) {
+  const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy || 1;
+  const t = clamp(((cx - ax) * dx + (cy - ay) * dy) / l2, 0, 1), px = ax + dx * t - cx, py = ay + dy * t - cy;
+  return px * px + py * py <= r * r;
+}
+function segSeg(a, b, c, d, e, f, gx, gy) {
+  const o = (x1, y1, x2, y2, x3, y3) => Math.sign((x2 - x1) * (y3 - y1) - (y2 - y1) * (x3 - x1));
+  return o(a, b, c, d, e, f) !== o(a, b, c, d, gx, gy) && o(e, f, gx, gy, a, b) !== o(e, f, gx, gy, c, d);
+}
+
+function step() {
+  S.t += DT;
+  const h = S.host, B = S.blade;
+  for (let j = S.fx.length - 1; j >= 0; j--) { const f = S.fx[j]; f.t -= DT; if (f.sp) { f.x += f.vx * DT; f.y += f.vy * DT; f.vy += 900 * DT; } else f.y -= 26 * DT; if (f.t <= 0) S.fx.splice(j, 1); }
+  if (!h) return floorTime();
+
+  const C = CLASS[h.cls];
+  if (h.hurt > 0) h.hurt -= DT;
+  if (h.lineT > 0) h.lineT -= DT;
+  if (h.gripe > 0) h.gripe -= DT;
+
+  // taking the hand
+  if (wantTake && S.thirst >= 1 && S.taken <= 0) { S.taken = 7; S.thirst = 0; say(h, 'No. NO. My arm...', 2.5); fx(h.x, FLOOR - 150, 'The hand is yours', '#d8402e', true); }
+  wantTake = false;
+  if (S.taken > 0) {
+    S.taken -= DT; h.hp -= 4 * DT;
+    if (S.taken <= 0) { h.will = Math.min(.95, h.will + .12); say(h, 'What... what did I do?', 2.6); }
+  }
+
+  // the bearer's own mind
+  const live = S.foes.filter(e => !e.dead);
+  let near = null; for (const e of live) if (!near || Math.abs(e.x - h.x) < Math.abs(near.x - h.x)) near = e;
+  let move = 0;
+  if (S.taken > 0) { const d = P.x - h.x; if (Math.abs(d) > 30) move = Math.sign(d) * 300; }
+  else if (near) {
+    const d = near.x - h.x, ad = Math.abs(d), keep = h.bond >= 5 ? Math.min(C.keep, 80) : C.keep;
+    const scared = h.hp / h.max < (h.bond >= 5 ? C.flee * .5 : C.flee);
+    if (scared) { move = -Math.sign(d) * C.spd; if (!S.said.hurt) { S.said.hurt = 1; say(h, C.hurt); } }
+    else if (ad > keep + 30) move = Math.sign(d) * C.spd;
+    else if (ad < keep - 30) move = -Math.sign(d) * C.spd * .8;
+  }
+  // the pull: past arm's reach the blade drags the bearer, as far as their will allows
+  const sx = h.x, sy = FLOOR - 54;
+  const vx = P.x - sx, vy = P.y - sy, dist = Math.hypot(vx, vy) || 1, full = ARM + bladeLen();
+  let strain = 0;
+  if (S.taken <= 0 && dist > full + 30) {
+    strain = Math.min(1, (dist - full - 30) / 160);
+    const pull = Math.sign(vx) * strain * 300 * (1 - h.will);
+    if (Math.sign(pull) !== Math.sign(move) && strain > .6 && h.gripe <= 0 && h.will > .25) { say(h, C.drag, 1.8); h.gripe = 6; }
+    move += pull;
+  }
+  S.strain = strain;
+  h.x = clamp(h.x + move * DT, 40, W - 40);
+
+  // the blade: it turns toward the pointer with some weight
+  const want = Math.atan2(vy, vx);
+  let da = want - B.ang; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
+  B.ang += clamp(da, -26 * DT, 26 * DT);
+  B.ext += (clamp(dist - bladeLen(), 0, ARM) - B.ext) * .3;
+  const cx = Math.cos(B.ang), cy = Math.sin(B.ang), len = bladeLen() * (S.taken > 0 ? 1.3 : 1);
+  B.hx = sx + cx * B.ext; B.hy = sy + cy * B.ext;
+  B.tx = B.hx + cx * len; B.ty = Math.min(FLOOR + 4, B.hy + cy * len);
+  B.vx = (B.tx - B.px) / DT; B.vy = (B.ty - B.py) / DT; B.v = Math.hypot(B.vx, B.vy);
+  B.px = B.tx; B.py = B.ty;
+  if (cx) h.face = cx >= 0 ? 1 : -1;
+  B.trail.push([B.hx + cx * len * .45, B.hy + cy * len * .45, B.tx, B.ty, B.v]); if (B.trail.length > 7) B.trail.shift();
+
+  // cutting
+  for (const e of live) {
+    const K = FOE[e.kind];
+    if (e.cut > 0) { e.cut -= DT; continue; }
+    if (B.v < 480 || !segCircle(B.hx, B.hy, B.tx, B.ty, e.x, FLOOR - K.cy, K.r)) continue;
+    const hot = S.gifts.cinder && B.v > 1100;
+    let dmg = (8 + 22 * clamp((B.v - 480) / 1500, 0, 1)) * (S.taken > 0 ? 1.6 : 1) + (hot ? 6 * S.gifts.cinder : 0);
+    dmg = Math.round(dmg);
+    e.hp -= dmg; e.cut = .22; e.hurt = .14; e.x += Math.sign(B.vx || 1) * 16;
+    if (dmg >= 16 && e.st === 'wind') { e.st = 'rec'; e.t = .35; }
+    fx(e.x, FLOOR - K.h - 6, String(dmg), hot ? '#ff9a4a' : '#e9e4d6');
+    spark(e.x, FLOOR - K.cy, hot ? '#ff9a4a' : '#c9d3e6');
+    if (e.hp <= 0) kill(e, K);
+  }
+
+  // foes
+  for (const e of live) {
+    if (e.dead) continue;
+    const K = FOE[e.kind], d = h.x - e.x, ad = Math.abs(d);
+    if (e.hurt > 0) e.hurt -= DT;
+    if (e.st === 'walk') {
+      e.face = d >= 0 ? 1 : -1;
+      if (K.throws) {
+        e.t -= DT;
+        if (ad > K.range) e.x += e.face * K.spd * DT;
+        else if (ad < 140 && e.x > 70 && e.x < W - 70) e.x -= e.face * K.spd * DT;
+        if (e.t <= 0 && ad <= K.range + 40) { e.st = 'wind'; e.t = K.wind; }
+      } else if (ad > K.range) e.x += e.face * K.spd * DT;
+      else { e.st = 'wind'; e.t = K.wind; }
+    } else if (e.st === 'wind') {
+      e.t -= DT;
+      if (e.t <= 0) {
+        if (K.throws) {
+          const T = 1.05; S.shots.push({ x: e.x, y: FLOOR - 60, vx: d / T, vy: -420, from: e, back: false });
+        } else if (ad <= K.range + 26) {
+          if (segSeg(B.hx, B.hy, B.tx, B.ty, e.x, FLOOR - K.cy, h.x, FLOOR - 48)) turned(e);
+          else hurt(K.dmg, e.x);
+        }
+        e.st = 'rec'; e.t = K.rec;
+      }
+    } else { e.t -= DT; if (e.t <= 0) { e.st = 'walk'; e.t = K.throws ? rnd(1.2, 2.4) : 0; } }
+  }
+
+  // thrown bones
+  for (let j = S.shots.length - 1; j >= 0; j--) {
+    const s = S.shots[j];
+    s.vy += 800 * DT; s.x += s.vx * DT; s.y += s.vy * DT;
+    if (!s.back && segCircle(B.hx, B.hy, B.tx, B.ty, s.x, s.y, 16)) {
+      if (B.v > 260 && !s.from.dead) { const T = .5; s.back = true; s.vx = (s.from.x - s.x) / T; s.vy = (FLOOR - 50 - s.y) / T - 400 * T; spark(s.x, s.y, '#c9d3e6'); S.thirst = Math.min(1, S.thirst + .05); }
+      else { spark(s.x, s.y, '#8f8b82'); S.shots.splice(j, 1); }
+      continue;
+    }
+    if (s.back && !s.from.dead && Math.hypot(s.x - s.from.x, s.y - (FLOOR - 42)) < 30) {
+      s.from.hp -= 30; s.from.hurt = .14; fx(s.from.x, FLOOR - 96, '30', '#ffd27a'); if (s.from.hp <= 0) kill(s.from, FOE[s.from.kind]); S.shots.splice(j, 1); continue;
+    }
+    if (!s.back && Math.hypot(s.x - h.x, s.y - (FLOOR - 48)) < 24) { hurt(FOE.spitter.dmg, s.x); S.shots.splice(j, 1); continue; }
+    if (s.y > FLOOR) S.shots.splice(j, 1);
+  }
+
+  if (h.hp <= 0) return bury();
+  if (S.foes.every(e => e.dead)) {
+    S.rest += DT;
+    if (S.rest > 1.8) { S.rest = 0; h.hp = Math.min(h.max, h.hp + 12); spawn(S.wave + 1); }
+  }
+}
+function kill(e, K) {
+  const h = S.host;
+  e.dead = true; S.kills++; S.thirst = Math.min(1, S.thirst + K.thirst);
+  fx(e.x, FLOOR - K.h - 24, K.name + ' falls', '#8f8b82');
+  if (!h) return;
+  if (S.gifts.blood) h.hp = Math.min(h.max, h.hp + 4 * S.gifts.blood);
+  if (++h.bond === 5) say(h, CLASS[h.cls].bond, 2.8);
+}
+function turned(e) {
+  const h = S.host, B = S.blade;
+  spark((B.hx + B.tx) / 2, (B.hy + B.ty) / 2, '#ffe9b0'); fx(h.x, FLOOR - 140, 'Turned', '#ffe9b0');
+  e.st = 'rec'; e.t = 1.1; S.thirst = Math.min(1, S.thirst + .06);
+  if (S.gifts.ward) h.hp = Math.min(h.max, h.hp + 6 * S.gifts.ward);
+}
+function hurt(dmg, fromX) {
+  const h = S.host; h.hp -= dmg; h.hurt = .2;
+  fx(h.x, FLOOR - 130, String(dmg), '#ff6a4a'); spark(h.x, FLOOR - 50, '#d8402e');
+}
+
+// the bearer dies holding you: their gift goes into the steel, and you lie on the floor
+function bury() {
+  const h = S.host, C = CLASS[h.cls];
+  S.gifts[C.gift]++; S.buried++; S.graves.push({ name: h.name, cls: h.cls });
+  S.lie.x = h.x; S.host = null; S.taken = 0; S.said = {};
+  fx(h.x, FLOOR - 170, h.name + ' is dead', '#d8402e', true);
+  fx(h.x, FLOOR - 130, 'Engraved: ' + GIFT[C.gift][0], '#b08d57', true);
+  runes();
+  if (S.buried >= HANDS) return end();
+  S.folk = []; S.folkT = 1.2;
+}
+function floorTime() {
+  // foes lose interest and leave; people pass through the hall
+  for (const e of S.foes) if (!e.dead) { e.face = e.x > W / 2 ? 1 : -1; e.x += e.face * 120 * DT; }
+  S.shots.length = 0;
+  S.folkT -= DT;
+  if (S.folkT <= 0 && S.folk.length < 2) {
+    S.folkT = rnd(2.2, 3.4);
+    const last = S.graves[S.graves.length - 1];
+    let cls; do { cls = pick(Object.keys(CLASS)); } while (cls === last.cls && Math.random() < .7);
+    const left = Math.random() < .5;
+    const f = { cls, name: pick(NAMES.filter(n => !S.graves.some(q => q.name === n))), x: left ? -30 : W + 30, dir: left ? 1 : -1, st: 'pass', line: '', lineT: 0 };
+    if (cls === 'barbarian' && S.buried >= 2) { f.st = 'come'; f.line = 'I heard of this sword.'; f.lineT = 2.4; }
+    S.folk.push(f);
+  }
+  if (wantGleam) {
+    S.fx.push({ ring: 1, x: S.lie.x, y: FLOOR - 6, t: .6 });
+    let n = null; for (const f of S.folk) if (f.st === 'pass' && Math.abs(f.x - S.lie.x) < 320 && (!n || Math.abs(f.x - S.lie.x) < Math.abs(n.x - S.lie.x))) n = f;
+    if (n) {
+      if (n.cls === 'paladin' && S.buried >= 3) { n.st = 'refuse'; n.line = 'I know what that blade is.'; n.lineT = 2.6; }
+      else { n.st = 'come'; n.line = 'What is that?'; n.lineT = 1.6; }
+    }
+  }
+  wantGleam = false;
+  for (let j = S.folk.length - 1; j >= 0; j--) {
+    const f = S.folk[j];
+    if (f.lineT > 0) f.lineT -= DT;
+    if (f.st === 'come') {
+      const d = S.lie.x - f.x; f.dir = d >= 0 ? 1 : -1;
+      if (Math.abs(d) < 14) { take(makeHost(f.cls, f.name, f.x)); S.folk = []; spawn(S.wave); return; }
+      f.x += f.dir * 130 * DT;
+    } else { f.x += f.dir * (f.st === 'refuse' ? 110 : 62) * DT; if (f.x < -40 || f.x > W + 40) S.folk.splice(j, 1); }
+  }
+}
+function end() {
+  S.over = true; S.running = false;
+  if (S.kills > best) { best = S.kills; try { localStorage.setItem('blade_best', String(best)); } catch (e) {} }
+  $('vHead').textContent = 'No hand will touch you';
+  $('vText').textContent = 'Five bearers lie dead. You reached wave ' + (S.wave + 1) + ' with ' + S.kills + ' kills (best ' + best + '). In the steel: ' + S.graves.map(q => q.name + ' the ' + CLASS[q.cls].title).join(', ') + '.';
+  $('go').textContent = 'Be found again';
+  $('veil').hidden = false;
+}
+function runes() {
+  const el = $('runes'); el.textContent = '';
+  if (!S.graves.length) { const s = document.createElement('span'); s.textContent = 'Nothing is engraved yet. A bearer who dies holding you leaves their gift in the steel.'; el.appendChild(s); return; }
+  for (const q of S.graves) {
+    const s = document.createElement('span'); s.className = 'rune';
+    const b = document.createElement('b'); b.textContent = GIFT[CLASS[q.cls].gift][0];
+    s.append(q.name + ' the ' + CLASS[q.cls].title + ': ', b, ', ' + GIFT[CLASS[q.cls].gift][1]);
+    el.appendChild(s);
+  }
+}
+
+// ---- drawing ----
+function hall() {
+  g.fillStyle = '#0a0a10'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#12121a';
+  for (let y = 0; y < FLOOR; y += 36) for (let x = (y / 36 % 2) * 48 - 48; x < W; x += 96) g.fillRect(x + 1, y + 1, 94, 34);
+  g.globalCompositeOperation = 'lighter';
+  for (const x of [200, 760]) {
+    const gr = g.createRadialGradient(x, 250, 10, x, 250, 420 + Math.sin(S.t * 9 + x) * 8);
+    gr.addColorStop(0, 'rgba(230,150,80,.34)'); gr.addColorStop(.5, 'rgba(120,70,40,.12)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, W, FLOOR);
+  }
+  g.globalCompositeOperation = 'source-over';
+  for (const x of [200, 760]) { g.fillStyle = '#2a2219'; g.fillRect(x - 3, 236, 6, 30); g.fillStyle = '#ffcf8a'; g.beginPath(); g.ellipse(x, 230, 5, 9 + Math.sin(S.t * 14 + x) * 2, 0, 0, 7); g.fill(); }
+  g.fillStyle = '#060608'; g.fillRect(0, FLOOR, W, H - FLOOR);
+  g.fillStyle = '#3d3122'; g.fillRect(0, FLOOR, W, 2);
+}
+function figure(im, x, y, hgt, face, rot, a) {
+  if (!im.complete || !im.naturalWidth) return;
+  const sc = hgt / im.naturalHeight, w = im.naturalWidth * sc;
+  g.save(); g.translate(x, y); g.scale(face, 1); g.rotate(rot); g.globalAlpha = a; g.drawImage(im, -w / 2, -hgt, w, hgt); g.restore();
+}
+function bubble(x, y, s) {
+  g.font = "italic 15px 'Spectral', Georgia, serif"; g.textAlign = 'center';
+  const w = g.measureText(s).width + 16; x = clamp(x, w / 2 + 6, W - w / 2 - 6);
+  g.fillStyle = 'rgba(10,10,16,.86)'; g.fillRect(x - w / 2, y - 18, w, 24);
+  g.strokeStyle = '#6f5a3a'; g.lineWidth = 1; g.strokeRect(x - w / 2 + .5, y - 17.5, w - 1, 23);
+  g.fillStyle = '#d9d4c7'; g.fillText(s, x, y - 1);
+}
+function sword(hx, hy, ang, len, glow) {
+  g.save(); g.translate(hx, hy); g.rotate(ang);
+  if (glow > 0) { g.shadowColor = 'rgba(216,64,46,' + glow.toFixed(2) + ')'; g.shadowBlur = 16; }
+  g.fillStyle = '#3a2f1f'; g.fillRect(-14, -3, 14, 6);
+  g.fillStyle = '#b08d57'; g.fillRect(-2, -11, 5, 22);
+  const gr = g.createLinearGradient(0, -5, 0, 5); gr.addColorStop(0, '#eef2fb'); gr.addColorStop(.5, '#9aa6bd'); gr.addColorStop(1, '#5b6578');
+  g.fillStyle = gr; g.beginPath(); g.moveTo(3, -5); g.lineTo(len - 12, -4); g.lineTo(len, 0); g.lineTo(len - 12, 4); g.lineTo(3, 5); g.closePath(); g.fill();
+  g.restore();
+}
+function draw() {
+  hall();
+  const h = S.host, B = S.blade;
+  for (const e of S.foes) {
+    if (e.dead) continue;
+    const K = FOE[e.kind];
+    let rot = 0;
+    if (e.st === 'wind') {
+      const p = 1 - e.t / K.wind; rot = -.25 * Math.min(1, p / .7);
+      g.fillStyle = 'rgba(228,60,30,' + (.15 + .4 * p).toFixed(2) + ')';
+      g.beginPath(); g.arc(e.x, FLOOR - K.h - 16, 5 + 4 * p, 0, 7); g.fill();
+    } else if (e.st === 'rec' && !K.throws) rot = .15;
+    figure(img[e.kind], e.x, FLOOR + 3 + Math.sin(S.t * 6 + e.x * .05) * 1.5, K.h, e.face, rot, e.hurt > 0 ? .55 : 1);
+    g.fillStyle = '#000'; g.fillRect(e.x - 20, FLOOR + 10, 40, 4);
+    g.fillStyle = '#d8402e'; g.fillRect(e.x - 20, FLOOR + 10, 40 * Math.max(0, e.hp / K.hp), 4);
+  }
+  for (const s of S.shots) { g.fillStyle = s.back ? '#ffd27a' : '#cfc6b0'; g.save(); g.translate(s.x, s.y); g.rotate(S.t * 12); g.fillRect(-9, -3, 18, 6); g.restore(); }
+
+  if (h) {
+    const taken = S.taken > 0;
+    if (taken) { g.fillStyle = 'rgba(216,64,46,.16)'; g.beginPath(); g.ellipse(h.x, FLOOR - 46, 46, 62, 0, 0, 7); g.fill(); }
+    figure(img[h.cls], h.x, FLOOR + 3, 92, h.face, (S.strain || 0) * .12 * Math.sign(P.x - h.x) * h.face, h.hurt > 0 ? .55 : 1);
+    // the cut's wake
+    for (let i = 1; i < B.trail.length; i++) {
+      const a = B.trail[i - 1], b = B.trail[i], k = clamp((b[4] - 400) / 1400, 0, 1) * (i / B.trail.length);
+      if (k <= 0) continue;
+      g.fillStyle = (S.gifts.cinder && b[4] > 1100 ? 'rgba(255,150,70,' : taken ? 'rgba(240,90,70,' : 'rgba(210,222,245,') + (k * .5).toFixed(2) + ')';
+      g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(a[2], a[3]); g.lineTo(b[2], b[3]); g.lineTo(b[0], b[1]); g.closePath(); g.fill();
+    }
+    g.strokeStyle = '#2b2118'; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.moveTo(h.x, FLOOR - 54); g.lineTo(B.hx, B.hy); g.stroke();
+    sword(B.hx, B.hy, B.ang, bladeLen() * (taken ? 1.3 : 1), taken ? .9 : S.thirst * .7);
+    if (S.strain > 0) { g.strokeStyle = 'rgba(201,211,230,' + (S.strain * .5).toFixed(2) + ')'; g.lineWidth = 1; g.setLineDash([4, 6]); g.beginPath(); g.moveTo(B.tx, B.ty); g.lineTo(P.x, P.y); g.stroke(); g.setLineDash([]); }
+    g.fillStyle = '#000'; g.fillRect(h.x - 26, FLOOR + 10, 52, 5);
+    g.fillStyle = taken ? '#d8402e' : '#c9d3e6'; g.fillRect(h.x - 26, FLOOR + 10, 52 * Math.max(0, h.hp / h.max), 5);
+    g.font = '12px ui-monospace, Menlo, monospace'; g.textAlign = 'center'; g.fillStyle = '#8f8b82';
+    g.fillText(h.name + ' the ' + CLASS[h.cls].title, h.x, FLOOR + 30);
+    if (h.lineT > 0) bubble(h.x, FLOOR - 112, h.line);
+  } else {
+    sword(S.lie.x - 40, FLOOR - 4, -.06, bladeLen(), .3 + .3 * Math.sin(S.t * 3));
+    for (const f of S.folk) {
+      figure(img[f.cls], f.x, FLOOR + 3, 92, f.dir, 0, 1);
+      g.font = '12px ui-monospace, Menlo, monospace'; g.textAlign = 'center'; g.fillStyle = '#8f8b82';
+      g.fillText(f.name + ' the ' + CLASS[f.cls].title, f.x, FLOOR + 30);
+      if (f.lineT > 0) bubble(f.x, FLOOR - 112, f.line);
+    }
+  }
+  for (const f of S.fx) {
+    if (f.ring) { g.strokeStyle = 'rgba(201,211,230,' + (f.t / .6).toFixed(2) + ')'; g.lineWidth = 2; g.beginPath(); g.ellipse(f.x, f.y, (1 - f.t / .6) * 320, (1 - f.t / .6) * 60, 0, 0, 7); g.stroke(); continue; }
+    g.globalAlpha = Math.min(1, f.t * 3); g.fillStyle = f.c;
+    if (f.sp) g.fillRect(f.x, f.y, 3, 3);
+    else { g.textAlign = 'center'; g.font = f.big ? "26px 'IM Fell English SC', Georgia, serif" : '16px ui-monospace, Menlo, monospace'; g.fillText(f.s, f.x, f.y); }
+    g.globalAlpha = 1;
+  }
+}
+
+// ---- status ----
+let said = '';
+function hud() {
+  const h = S.host;
+  $('hHost').textContent = h ? h.name + ' the ' + CLASS[h.cls].title : 'No hand holds you';
+  $('hLife').style.width = (h ? Math.max(0, h.hp / h.max) * 100 : 0) + '%';
+  $('hThirst').style.width = (S.taken > 0 ? S.taken / 7 : S.thirst) * 100 + '%';
+  $('hWave').textContent = S.wave + 1; $('hKills').textContent = S.kills; $('hHands').textContent = HANDS - S.buried;
+  $('take').disabled = !(h && S.thirst >= 1 && S.taken <= 0 && S.running);
+  let tip = '';
+  if (S.running) {
+    if (!h) tip = S.folk.some(f => f.st === 'pass' && Math.abs(f.x - S.lie.x) < 320) ? 'Someone is near. Click to gleam.' : 'You lie on the floor. Wait for someone to walk by, then click to gleam.';
+    else if (S.taken > 0) tip = 'The hand is yours. The body goes where you point, and it is burning.';
+    else if (S.thirst >= 1) tip = 'Thirst is full. Press Space to take the hand.';
+    else if (S.strain > .3) tip = 'You are pulling ' + h.name + (h.will > .6 ? ', who barely gives.' : ', who stumbles after you.');
+    else if (S.kills < 3) tip = 'Sweep the pointer through them. Fast cuts bite; a still blade only blocks.';
+    else tip = 'Keep the blade between ' + h.name + ' and the next blow.';
+  }
+  if (tip !== said) { said = tip; $('coach').textContent = tip; }
+}
+
+// ---- input ----
+function at(e) { const r = cv.getBoundingClientRect(); P.x = (e.clientX - r.left) / r.width * W; P.y = (e.clientY - r.top) / r.height * H; }
+cv.addEventListener('pointermove', at);
+cv.addEventListener('pointerdown', e => { at(e); if (S.running && !S.host) wantGleam = true; try { cv.setPointerCapture(e.pointerId); } catch (x) {} e.preventDefault(); });
+addEventListener('keydown', e => { if (e.code === 'Space') { wantTake = true; e.preventDefault(); } });
+$('take').addEventListener('click', () => { wantTake = true; $('take').blur(); });
+$('go').addEventListener('click', () => { if (S.over) { reset(); runes(); } S.running = true; $('veil').hidden = true; $('go').blur(); });
+
+// ---- loop ----
+let last = performance.now(), acc = 0;
+function frame(now) {
+  acc += Math.min(.1, (now - last) / 1000); last = now;
+  while (acc >= DT) { if (S.running) step(); acc -= DT; }
+  draw(); hud();
+  requestAnimationFrame(frame);
+}
+reset();
+window.BLADE = { get S() { return S; }, P, step, reset, take: () => { wantTake = true; }, gleam: () => { wantGleam = true; } };
+requestAnimationFrame(frame);
+})();
+</script>
