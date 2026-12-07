@@ -8,8 +8,13 @@ static var playing := false
 static var paused := false
 static var lite := false          # in a browser or on a phone: lighter shadows, grass and crowds
 static var phone := false
-static var grass_spacing := 0.32
-static var grass_radius := 42.0
+# the grass layers (see World._build_grass): a dense near grid, a coarser far grid, wild tufts and flowers in patches
+static var grass_layers := [
+	{"mesh": "GrassNear", "spacing": 0.2, "r_out": 20.0, "band_out": 6.0, "salt": 0},
+	{"mesh": "GrassFar", "spacing": 0.4, "r_in": 20.0, "band_in": 6.0, "r_out": 58.0, "band_out": 12.0, "salt": 100, "widen": 0.35},
+	{"mesh": "GrassTuft", "spacing": 1.3, "r_out": 40.0, "band_out": 8.0, "salt": 200, "size": 0.9, "patch_freq": 0.05, "patch_cover": 0.38, "patch_fill": 0.8},
+	{"mesh": "Flower", "spacing": 0.7, "r_out": 32.0, "band_out": 8.0, "salt": 300, "size": 1.7, "patch_freq": 0.06, "patch_cover": 0.45, "patch_fill": 0.75},
+]
 
 var world: World
 var fx_root: Node3D
@@ -62,7 +67,7 @@ func _ready() -> void:
 	add_child(touch)
 	open_menu()
 	for a in OS.get_cmdline_user_args():
-		if a == "--test" or a.begins_with("--shots="):
+		if a == "--test" or a == "--grip" or a.begins_with("--shots=") or a.begins_with("--grass=") or a.begins_with("--moves="):
 			add_child(TestDriver.new())
 
 
@@ -83,13 +88,21 @@ func _platform() -> void:
 	phone = OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios") or "--touch" in args
 	lite = phone or OS.has_feature("web") or "--lite" in args
 	if lite:
-		grass_spacing = 0.4
-		grass_radius = 30.0
+		grass_layers = [
+			{"mesh": "GrassNear", "spacing": 0.22, "r_out": 12.0, "band_out": 4.0, "salt": 0, "thin": 0.72},
+			{"mesh": "GrassFar", "spacing": 0.55, "r_in": 12.0, "band_in": 4.0, "r_out": 34.0, "band_out": 8.0, "salt": 100, "widen": 0.45},
+			{"mesh": "GrassTuft", "spacing": 1.8, "r_out": 26.0, "band_out": 6.0, "salt": 200, "size": 0.9, "patch_freq": 0.05, "patch_cover": 0.38, "patch_fill": 0.85},
+			{"mesh": "Flower", "spacing": 1.1, "r_out": 22.0, "band_out": 6.0, "salt": 300, "size": 1.7, "patch_freq": 0.06, "patch_cover": 0.42, "patch_fill": 0.8},
+		]
 		Shrine.total_cap = 18
 		RenderingServer.directional_shadow_atlas_set_size(4096, true)
 	if phone:
-		grass_spacing = 0.46
-		grass_radius = 22.0
+		grass_layers = [
+			{"mesh": "GrassNear", "spacing": 0.32, "r_out": 8.0, "band_out": 3.0, "salt": 0},
+			{"mesh": "GrassFar", "spacing": 0.6, "r_in": 8.0, "band_in": 3.0, "r_out": 22.0, "band_out": 6.0, "salt": 100, "widen": 0.5},
+			{"mesh": "GrassTuft", "spacing": 2.4, "r_out": 16.0, "band_out": 4.0, "salt": 200, "size": 0.9, "patch_freq": 0.05, "patch_cover": 0.38, "patch_fill": 0.9},
+			{"mesh": "Flower", "spacing": 1.5, "r_out": 14.0, "band_out": 4.0, "salt": 300, "size": 1.7, "patch_freq": 0.06, "patch_cover": 0.42, "patch_fill": 0.85},
+		]
 		Shrine.total_cap = 14
 		RenderingServer.directional_shadow_atlas_set_size(2048, true)
 		get_window().content_scale_size = Vector2i(1040, 560)
@@ -105,6 +118,10 @@ func _after_world() -> void:
 		world.env.ssao_enabled = false
 		world.env.ssil_enabled = false
 		world.env.sdfgi_enabled = false
+	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
+		# the browser's renderer has no ambient occlusion, so the same light reads washed out and lime: settle it
+		world.env.tonemap_exposure = 0.9
+		world.env.adjustment_saturation = 0.93
 
 
 # ---- the hero select ------------------------------------------------------------------------------------------------
@@ -194,6 +211,8 @@ func start(id: String, slots: Dictionary, gear: Dictionary) -> void:
 	if preview:
 		preview.queue_free()
 		preview = null
+	if player:
+		player.queue_free()   # only ever one hero in the field
 	player = Player.new()
 	player.name = "Player"
 	add_child(player)

@@ -16,7 +16,7 @@ GODOT = r"C:\Godot\Godot_v4.7.2-stable_win64_console.exe"
 SRC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BUILD = SRC + "-web"
 IMAGES = (".jpg", ".jpeg", ".png", ".webp")
-SKIP_DIRS = {".godot", ".git", "web"}
+SKIP_DIRS = {".godot", ".git", "web", "art"}
 
 PRESET = """[preset.0]
 
@@ -90,7 +90,8 @@ def lighten(text: str, rel: str, name: str) -> str:
 def keep_clips() -> str:
     """The hero clips some script names in quotes: the rest are left out of the browser build."""
     import json
-    names = json.load(open(os.path.join(SRC, "assets", "data", "clips.json"), encoding="utf-8"))["clips"].keys()
+    names = list(json.load(open(os.path.join(SRC, "assets", "data", "clips.json"), encoding="utf-8"))["clips"].keys())
+    names += list(json.load(open(os.path.join(SRC, "assets", "data", "authored_meta.json"), encoding="utf-8")).keys())
     code = ""
     for f in os.listdir(os.path.join(SRC, "scripts")):
         if f.endswith(".gd"):

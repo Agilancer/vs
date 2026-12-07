@@ -1,11 +1,17 @@
 # For checking the demo without hands on the keys (not used in play):
 #   -- --test          builds all the bodies with swapped pieces, then plays every class: every skill, combos, rolls, kills
 #   -- --shots=<dir>   a windowed tour that saves pictures: the hero select, then the field with several classes fighting
+#   -- --grass=<dir>   pictures of the grass, and a check that it holds still while its grid steps after the hero
+#   -- --grip          on every spear and two-handed hero, how far the left hand strays from the shaft in each clip
+#   -- --moves=<dir>   each fighting style's combo and skills, filmed frame by frame from the side and the front
 class_name TestDriver
 extends Node
 
 var errors := 0
 var shots_dir := ""
+var grass_mode := false
+var grip_mode := false
+var moves_mode := false
 var n := 0
 
 
@@ -14,9 +20,23 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shots="):
 			shots_dir = a.substr(8)
+		if a.begins_with("--grass="):
+			shots_dir = a.substr(8)
+			grass_mode = true
+		if a == "--grip":
+			grip_mode = true
+		if a.begins_with("--moves="):
+			shots_dir = a.substr(8)
+			moves_mode = true
 	await get_tree().process_frame
 	await get_tree().process_frame
-	if shots_dir != "":
+	if grip_mode:
+		_grip_check()
+	elif moves_mode:
+		await _moves_tour()
+	elif grass_mode:
+		await _grass_tour()
+	elif shots_dir != "":
 		await _tour()
 	else:
 		await _sweep()
@@ -234,3 +254,231 @@ func _tour() -> void:
 	pl2.cam_yaw = 0.0
 	await _wait(1.5)
 	await _shot("castle_high")
+
+
+func _place(at: Vector3, yaw: float, pitch: float, dist: float) -> void:
+	var pl := Player.inst
+	pl.global_position = Vector3(at.x, World.inst.height_at(at.x, at.z) + 0.1, at.z)
+	pl.velocity = Vector3.ZERO
+	pl.yaw = yaw
+	pl.cam_yaw = yaw
+	pl.cam_pitch = pitch
+	pl.cam_dist = dist
+
+
+func _grab() -> Image:
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	return get_viewport().get_texture().get_image()
+
+
+## The share of pixels (lower 60% of the picture, where the grass is) that changed between two pictures.
+func _changed(a: Image, b: Image) -> float:
+	var w := a.get_width()
+	var h := a.get_height()
+	var changed := 0
+	var total := 0
+	for y in range(int(h * 0.4), h, 2):
+		for x in range(0, w, 2):
+			var ca := a.get_pixel(x, y)
+			var cb := b.get_pixel(x, y)
+			total += 1
+			if absf(ca.r - cb.r) + absf(ca.g - cb.g) + absf(ca.b - cb.b) > 0.1:
+				changed += 1
+	return float(changed) / maxf(1.0, total)
+
+
+func _grass_tour() -> void:
+	var main := Main.inst
+	main.menu.pick_class("dragoon")
+	main.start(main.menu.id, main.menu.slots, main.menu.gear)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	print("TEST grass clumps ", World.inst.grass_count)
+	var views := [
+		["hero_eye", Vector3(60, 0, 90), 2.4, 0.02, 3.2],
+		["third_person", Vector3(60, 0, 90), 2.4, -0.22, 4.8],
+		["wide", Vector3(60, 0, 90), 2.4, -0.42, 10.0],
+		["toward_castle", Vector3(6, 0, 58), 0.0, -0.1, 5.5],
+		["meadow", Vector3(-80, 0, 40), -1.2, -0.16, 5.0],
+		["high", Vector3(30, 0, 110), 0.5, -0.7, 10.0],
+	]
+	for v in views:
+		_place(v[1], v[2], v[3], v[4])
+		await _wait(1.2)
+		await _shot("grass_" + v[0])
+	# the stability check: with the breeze held still, step the grid after the hero (not the camera or the hero's body)
+	_place(Vector3(60, 0, 90), 2.4, -0.22, 4.8)
+	await _wait(1.0)
+	get_tree().paused = true
+	for m in World.inst.grass_mats:
+		m.set_shader_parameter("freeze_time", 7.0)
+	var p0 := Player.inst.global_position
+	World.inst.follow(p0)
+	var a := await _grab()
+	World.inst.follow(p0 + Vector3(0.37, 0, 0.29))
+	var b := await _grab()
+	World.inst.follow(p0 + Vector3(2.9, 0, -1.7))
+	var b2 := await _grab()
+	World.inst.follow(p0)
+	var c := await _grab()
+	a.save_png("%s/stable_a.png" % shots_dir)
+	b2.save_png("%s/stable_b_stepped_3m.png" % shots_dir)
+	c.save_png("%s/stable_c_back.png" % shots_dir)   # the grid stepped 3.4 m away and back again
+	print("TEST grass stability: step 0.47 m changed %.2f%% of pixels, step 3.4 m %.2f%%, back again %.3f%%" % [_changed(a, b) * 100.0, _changed(a, b2) * 100.0, _changed(a, c) * 100.0])
+	for m in World.inst.grass_mats:
+		m.set_shader_parameter("freeze_time", -1.0)
+	get_tree().paused = false
+	# a run through the meadow, frame by frame
+	_place(Vector3(60, 0, 90), 2.4, -0.22, 4.8)
+	await _wait(0.5)
+	Player.inst.touch_move = Vector2(0, -1)
+	for i in 6:
+		await _wait(0.25)
+		await _shot("grass_run_%d" % i)
+	Player.inst.touch_move = Vector2.ZERO
+
+
+## The left hand on a two-handed shaft: its fist against the line of the right hand's item, frame by frame.
+func _grip_check() -> void:
+	for seat in [false, true]:
+		print("GRIP seated: ", seat)
+		_grip_pass(seat)
+
+
+func _grip_pass(seat: bool) -> void:
+	var clips := {"spear": ["SP_Guard", "SP_Jab", "SP_Lunge", "SP_Sweep", "SP_Barrage"], "two_hand": ["TH_Guard", "TH_Overhead", "TH_Sweep", "TH_Rising"]}
+	for id in DB.roster:
+		var st: String = DB.kit[id].style
+		if not clips.has(st):
+			continue
+		var hb := HeroBody.new()
+		add_child(hb)
+		hb.build(id)
+		var fl: Transform3D = hb._fist_xf("l")
+		var fr: Transform3D = hb._fist_xf("r")
+		var jl := hb.skel.find_bone("hand_l")
+		var jr := hb.skel.find_bone("hand_r")
+		var line := ""
+		for c in clips[st]:
+			var worst := 0.0
+			var worst_t := 0.0
+			var t := 0.0
+			hb.play(c, 0.0, 1.0, true)
+			while t <= DB.clip_dur(c) + 0.001:
+				hb.anim.seek(t, true)
+				hb._fix_pelvis()
+				if seat:
+					hb._seat = 1.0
+					hb._seat_left_hand(0.0)
+				# the item's frame from the bone itself (a BoneAttachment3D only catches up on the next frame)
+				var it: Transform3D = hb.skel.global_transform * hb.skel.get_bone_global_pose(jr) * fr
+				var y := it.basis.y.normalized()
+				var p: Vector3 = (hb.skel.global_transform * hb.skel.get_bone_global_pose(jl) * fl).origin
+				var d := p - it.origin
+				var off := (d - y * d.dot(y)).length()
+				if off > worst:
+					worst = off
+					worst_t = t
+				t += 1.0 / 30.0
+			line += "  %s %.3f@%.2f" % [c, worst, worst_t]
+		print("GRIP ", id, " ms=", hb.motion_scale, line)
+		hb.queue_free()
+
+
+## Films a move: starts it, then saves a picture every "step" seconds of game time (slowed down) until the hero is free.
+## "chain" more presses of attack during each blow, so a combo flows as it does in play.
+func _film(tag: String, start: Callable, chain := 0, step := 0.1, face := 0.0, cam_off := 0.0, tail := 0.35) -> void:
+	var pl := Player.inst
+	Engine.time_scale = 0.4
+	# with no foe about, a blow turns the hero to where the camera looks: hold both still for the film
+	var hold := func():
+		pl.yaw = face
+		pl.body.rotation.y = face
+		pl.cam_yaw = face + cam_off
+	start.call()
+	hold.call()
+	var i := 0
+	var t := 0.0
+	var next := step
+	var pressed := 0
+	var pressed_in = null
+	var log_lines := PackedStringArray()
+	var free_t := 0.0   # keeps filming a moment after the move ends (a thrown spear coming back, the settle)
+	while t < 6.0:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		if pl.state == "act" and pressed < chain and pl.act.t > pl.act.dur * 0.5 and not is_same(pl.act, pressed_in):
+			pressed_in = pl.act   # one press per blow, as a player would
+			pl.attack()
+			pressed += 1
+		hold.call()
+		if t >= next:
+			next += step
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_jpg("%s/%s_%03d.jpg" % [shots_dir, tag, i], 0.92)
+			log_lines.append("%s_%03d %s %.2f %.2f" % [tag, i, pl.body.cur, pl.body.anim.current_animation_position, t])
+			i += 1
+		if pl.state == "free" and t > 0.1 and not pl.queued:
+			free_t += get_process_delta_time()
+			if free_t >= tail:
+				break
+		else:
+			free_t = 0.0
+	Engine.time_scale = 1.0
+	var f := FileAccess.open("%s/%s.txt" % [shots_dir, tag], FileAccess.WRITE)
+	f.store_string("
+".join(log_lines))
+	f.close()
+	print("MOVES ", tag, " frames ", i)
+
+
+func _moves_tour() -> void:
+	var main := Main.inst
+	var spot := Vector3(60, 0, 90)
+	Shrine.total_cap = 0   # no foes: nothing to turn toward, nothing in the way
+	# [hero, what, how]: "combo" presses attack three times; a key uses that skill
+	var plan := [["dragoon_m1", "combo"], ["dragoon_m1", "E"], ["dragoon_m1", "R"], ["dragoon_m1", "F"],
+		["paladin_m1", "combo"], ["lancer_m1", "combo"], ["lancer_m1", "R"], ["lancer_m1", "F"], ["rogue_m1", "combo"], ["rogue_m1", "Q"],
+		["archer_f1", "shot"], ["archer_f1", "Q"], ["archer_f1", "E"], ["boomerang_m1", "shot"], ["boomerang_m1", "Q"],
+		["dragoon_f1", "combo"], ["paladin_f1", "combo"], ["ninja_m1", "combo"]]
+	var only := ""
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--only="):
+			only = a.substr(7)
+	for p in plan:
+		var id: String = p[0]
+		var wanted := only == ""
+		for o in only.split(",", false):   # --only=a,b,c: any of these
+			if ("%s_%s" % [id, p[1]]).contains(o):
+				wanted = true
+		if not wanted:
+			continue
+		main.menu.pick_class(DB.roster[id].cls)
+		main.start(id, {}, {})
+		Player.inst.aim_forward = true
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		for e in get_tree().get_nodes_in_group("enemies"):
+			e.queue_free()
+		for view in ["side", "front"]:
+			_place(spot, 2.4, -0.06, 4.2)
+			var pl := Player.inst
+			var off := PI * 0.5 if view == "side" else PI * 0.85
+			pl.cam_yaw = pl.yaw + off
+			pl.combo = 0
+			for k in pl.cds:
+				pl.cds[k] = 0.0
+			await _wait(0.9)
+			var tag := "%s_%s_%s" % [id, p[1], view]
+			match p[1]:
+				"combo":
+					await _film(tag, func(): pl.attack(), 2, 0.1, 2.4, off)
+				"shot":
+					await _film(tag, func(): pl.attack(), 0, 0.1, 2.4, off)
+				_:
+					await _film(tag, func(): pl.use_skill(p[1]), 0, 0.1, 2.4, off)
+			for e in get_tree().get_nodes_in_group("enemies"):
+				e.queue_free()
+			await _wait(1.2)
+		main.open_menu()   # lets this hero go before the next one comes on
+		await _wait(0.3)

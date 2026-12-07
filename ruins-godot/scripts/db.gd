@@ -3,6 +3,7 @@
 #   kit.json      each hero's weapon (main), off hand, what rides on the back, fighting style; every item's props
 #   bodies.json   (tools/split_heroes.py) each body's height, pelvis and motion scale, and its slot meshes
 #   clips.json    the hero clips' metadata and the hands' grip (the clips themselves: assets/anims/hero_anims.res)
+#   authored_meta.json  the demo's own attack clips (tools/anim): length, hit times (s), root motion (master units/frame)
 #   names.json    first names for the bodies
 extends Node
 
@@ -27,7 +28,7 @@ var props := {}         # item -> {kind, length, reach, butt, ...}
 var strings := {}       # bowstring colour name -> [r, g, b]
 var by_kind := {}       # item kind -> [item ids]
 var grip := {}          # "l"/"r" -> {fingers, thumb, palm, knuckles, length}
-var clip_meta := {}     # clip name -> {dur, loop, stride}
+var clip_meta := {}     # clip name -> {dur, loop, stride, hits?, root?, fps?}
 var anim_lib: AnimationLibrary
 var monsters := {}      # monster id -> roster entry (height, clips, ...)
 var female_names: Array = []
@@ -56,6 +57,10 @@ func _ready() -> void:
 	for n in cm.clips:
 		var c: Dictionary = cm.clips[n]
 		clip_meta[n] = {"dur": c.dur, "loop": c.loop, "stride": c.get("stride")}
+	var am: Dictionary = _json("res://assets/data/authored_meta.json")
+	for n in am:
+		var c: Dictionary = am[n]
+		clip_meta[n] = {"dur": c.dur, "loop": c.loop, "stride": null, "hits": c.hits, "root": c.root, "on_l": c.get("on_l"), "draw_r": c.get("draw_r"), "fps": (float(c.frames) - 1.0) / maxf(0.001, float(c.dur))}
 	anim_lib = load("res://assets/anims/hero_anims.res")
 	monsters = _json("res://assets/data/monster_roster.json")
 	var nm: Dictionary = _json("res://assets/data/names.json")
@@ -113,3 +118,48 @@ func item_title(item: String) -> String:
 
 func clip_dur(n: String) -> float:
 	return float(clip_meta[n].dur) if clip_meta.has(n) else 1.0
+
+
+## A clip's hit times as fractions of its length (the demo's own clips carry them; others: the fallback).
+func clip_hits(n: String, fallback: Array = []) -> Array:
+	var m: Dictionary = clip_meta.get(n, {})
+	if not m.has("hits"):
+		return fallback
+	var out := []
+	for h in m.hits:
+		out.append(float(h) / maxf(0.001, float(m.dur)))
+	return out
+
+
+## How far a clip's body has come forward by time t (s), in master units: its root motion (0 if it has none).
+func clip_root(n: String, t: float) -> float:
+	var m: Dictionary = clip_meta.get(n, {})
+	var r: Variant = m.get("root")
+	if r == null:
+		return 0.0
+	var arr: Array = r
+	var f: float = clampf(t * float(m.fps), 0.0, float(arr.size() - 1))
+	var i := int(floor(f))
+	var j := mini(i + 1, arr.size() - 1)
+	return lerpf(float(arr[i]), float(arr[j]), f - float(i))
+
+
+## How much a clip's left hand holds the right hand's item at time t (0..1; 0 for clips that don't say).
+func clip_on_l(n: String, t: float) -> float:
+	return _clip_curve(n, "on_l", t)
+
+
+## How far a bow clip's right hand has the string drawn at time t (0..1; 0 for clips that don't say).
+func clip_draw(n: String, t: float) -> float:
+	return _clip_curve(n, "draw_r", t)
+
+
+func _clip_curve(n: String, key: String, t: float) -> float:
+	var m: Dictionary = clip_meta.get(n, {})
+	var r: Variant = m.get(key)
+	if r == null:
+		return 0.0
+	var arr: Array = r
+	var f: float = clampf(t * float(m.fps), 0.0, float(arr.size() - 1))
+	var i := int(floor(f))
+	return lerpf(float(arr[i]), float(arr[mini(i + 1, arr.size() - 1)]), f - float(i))

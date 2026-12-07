@@ -75,14 +75,23 @@ in `ruins-godot/`.
   Boomerang Knight and Bard. Each wears its six armour pieces (head, shoulders, chest, arms, legs, feet), and any
   piece can be swapped for the same piece of another body of the same class and sex. The weapon, off hand, back
   shield, bowstring and lute can be swapped for others of the same kind. Every body moves on the shared bm hero
-  clips with its own height and stride.
+  clips with its own height and stride. The spear, lance, maul, dagger, bow and boomerang attacks, and the spear,
+  lance and maul guards, are 23 clips of the demo's own, keyed in Blender (`ruins-godot/tools/anim/`): the hips and
+  shoulders drive each blow, the feet step into it, and lunges carry the hero forward.
 - **The fighting.** Each style has its own combo (maul, sword and board, lance, daggers, spear, blade, kicks and
   fists, bow) and each class has four moves of its own: thrown and orbiting hammers, Consecration and Holy Light; a
   lance Charge, Shield Wall and Shield Bash; Volley, Rain of Arrows and Kite; Flurry, Vanish and Backstab; Throwing
-  Stars, Shadow Step and Leaping Kick; the Dragoon's Jump; boomerangs that come home; and three songs. Monsters come
-  out of ten shrines around a 520 m field, with a champion at the stone circle.
-- **The land.** Green grass, groves, rocks, paths and castle ruins modelled in Blender: a curtain wall with towers,
-  a gatehouse, the keep, a chapel, a watchtower, a wall gate and a stone circle. It is always noon.
+  Stars, Shadow Step and Leaping Kick; the Dragoon's Jump; boomerangs that come home; and three songs. The spear
+  jabs, sweeps and steps through in a long lunge, its barrage ends in a lunging finisher, and the Dragoon throws it
+  like a javelin; the lance drives from a deep chamber and bashes with the tower shield; the maul loads like a bat.
+  Blows leave a short trail of light where the weapon's head went. Monsters come out of ten shrines around a 520 m
+  field, with a champion at the stone circle.
+- **The land.** Groves, rocks, paths and castle ruins modelled in Blender: a curtain wall with towers, a gatehouse,
+  the keep, a chapel, a watchtower, a wall gate and a stone circle. About 100,000 clumps of grass (Blender-made
+  blades and tufts, with flowers) cover the field. Each clump belongs to its own spot on the ground, so the grass
+  holds still as you move and fades out clump by clump in the distance. Patches of tall grass gone dry at the tips
+  stand in the open meadow, with short sward by the roads, the shrines and the ruins, where the fighting is. It is
+  always noon.
 
 | | Computer | Phone or tablet |
 |---|---|---|
@@ -97,9 +106,17 @@ in `ruins-godot/`.
 Phones get lighter shadows and grass and fewer monsters at once. To play the project on a desktop, open
 `ruins-godot/` in Godot 4.7.2, or run `godot --path ruins-godot`. To rebuild the browser export, run
 `py -3 ruins-godot/tools/build_web.py ruins` (set its `GODOT` path first). It exports from a copy of the project
-whose pictures are stored as WebP and whose animation library keeps only the 34 clips the demo plays. That keeps
+whose pictures are stored as WebP and whose animation library keeps only the 55 clips the demo plays. That keeps
 `index.pck` under GitHub's 100 MB file limit. `godot --path ruins-godot -- --test` plays every class headless and
 prints what happened.
+
+To change an attack, edit its keys in `ruins-godot/tools/anim/clips_all.py`. Then build the clips in Blender: set
+`PROJ` at the top of `make_clips.py` and `bm_anim.py` to the project folder, and run
+`exec(open(r"<project>/tools/anim/make_clips.py").read(), {"ONLY": ["SP_Lunge"]})` in Blender's Python console (leave
+out `ONLY` to build all). The clips are keyed on the heroes' own skeletons, from `assets/heroes/`.
+Then run `godot --headless --path ruins-godot --script res://tools/build_anims.gd`, which adds them to the hero
+animation library. `-- --moves=<folder>` films every move from two sides, and `-- --grass=<folder>` takes the grass
+pictures and measures how still it holds.
 
 ## Seven Worlds (`sevenworlds/`)
 The earlier prototype: one fight run in seven dice-divergent copies under one input. Kept for reference.

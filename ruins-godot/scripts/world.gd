@@ -44,14 +44,15 @@ const PATHS := [
 
 var heights := PackedFloat32Array()
 var grass := PackedFloat32Array()
+var grass_short := PackedFloat32Array()   # 1 where the tall wild grass is kept down (roads, ruins, shrines: places to fight)
 var h_min := 0.0
 var h_max := 1.0
 var sun: DirectionalLight3D
 var env: Environment
 var templates := {}    # mesh name in ruins.glb -> Mesh
 var shrine_nodes := []
-var grass_mmi: MultiMeshInstance3D
-var grass_mat: ShaderMaterial
+var grass_mats: Array[ShaderMaterial] = []
+var grass_count := 0
 var motes: GPUParticles3D
 
 var _noise := FastNoiseLite.new()
@@ -121,6 +122,7 @@ func _build_heights() -> void:
 	var n := GRID + 1
 	heights.resize(n * n)
 	grass.resize(n * n)
+	grass_short.resize(n * n)
 	h_min = 1e9
 	h_max = -1e9
 	for j in n:
@@ -132,7 +134,14 @@ func _build_heights() -> void:
 			h_min = minf(h_min, h)
 			h_max = maxf(h_max, h)
 			var p := Vector2(x, z)
-			var g := smoothstep(1.4, 3.2, _path_dist(p))
+			var pd := _path_dist(p)
+			var g := smoothstep(1.4, 3.2, pd)
+			var sh := 1.0 - smoothstep(3.5, 7.0, pd)
+			for sp in SHRINES:
+				sh = maxf(sh, 1.0 - smoothstep(12.0, 22.0, p.distance_to(sp.at)))
+			for r in RUINS:
+				sh = maxf(sh, 1.0 - smoothstep(float(r.r) + 2.0, float(r.r) + 10.0, p.distance_to(r.at)))
+			grass_short[j * n + i] = sh
 			# no grass on the courtyard paving, the keep's floor, or under the walls
 			if absf(x) < 3.6 and z > -7.0 and z < 25.0:
 				g = 0.0
@@ -385,76 +394,105 @@ func _load_ruins() -> void:
 
 # ---- grass, trees, rocks ------------------------------------------------------------------------------------------------
 
-func _blade_mesh() -> ArrayMesh:
-	# a clump of five tapered blades, 0.55 m tall
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 5
-	for b in 5:
-		var a := rng.randf() * TAU
-		var off := Vector3(rng.randf_range(-0.12, 0.12), 0, rng.randf_range(-0.12, 0.12))
-		var dir := Vector3(cos(a), 0, sin(a))
-		var side := Vector3(-dir.z, 0, dir.x)
-		var lean := dir * rng.randf_range(0.05, 0.2)
-		var h := rng.randf_range(0.32, 0.5)
-		var w := 0.034
-		var pts := [off - side * w, off + side * w, off - side * w * 0.6 + lean * 0.4 + Vector3(0, h * 0.5, 0), off + side * w * 0.6 + lean * 0.4 + Vector3(0, h * 0.5, 0), off + lean + Vector3(0, h, 0)]
-		var nrm := dir.cross(Vector3.UP).cross(side).normalized()
-		for tri in [[0, 1, 2], [1, 3, 2], [2, 3, 4]]:
-			for k in tri:
-				st.set_normal(nrm)
-				st.add_vertex(pts[k])
-	return st.commit()
-
-
+## The grass: layers of clumps modelled in Blender (assets/grass/grass.glb), each a MultiMesh grid that follows the hero
+## (shaders/grass.gdshader places, sizes, tints and sways them). A grid instance holds only its whole-number cell offset
+## from the hero's cell, so every clump is tied to a cell of the land and never changes as the grid moves.
 func _build_grass() -> void:
-	var spacing := Main.grass_spacing
-	var radius := Main.grass_radius
-	var cells := int(radius * 2.0 / spacing)
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_custom_data = true
-	mm.mesh = _blade_mesh()
-	var pts := []
-	for j in cells:
-		for i in cells:
-			var x := -radius + i * spacing
-			var z := -radius + j * spacing
-			if x * x + z * z < radius * radius:
-				pts.append(Vector2(x, z))
-	mm.instance_count = pts.size()
-	for k in pts.size():
-		mm.set_instance_transform(k, Transform3D.IDENTITY)
-		mm.set_instance_custom_data(k, Color(pts[k].x, 0, pts[k].y, 0))
-	mm.custom_aabb = AABB(Vector3(-HALF, -50, -HALF), Vector3(SIZE, 200, SIZE))
-	# the field texture: r height (0..1 over the land's range), g how much grass grows
+	var glb: Node = load("res://assets/grass/grass.glb").instantiate()
+	var meshes := {}
+	for mi in glb.find_children("*", "MeshInstance3D", true, false):
+		meshes[String(mi.name)] = (mi as MeshInstance3D).mesh
+	glb.free()
+	# the field texture: r height (0..1 over the land's range), g how much grass grows, b keep it short (fighting ground)
 	var n := GRID + 1
-	var img := Image.create(n, n, false, Image.FORMAT_RGF)
+	var img := Image.create(n, n, false, Image.FORMAT_RGBF)
 	var span := maxf(0.001, h_max - h_min)
 	for j in n:
 		for i in n:
-			img.set_pixel(i, j, Color((heights[j * n + i] - h_min) / span, grass[j * n + i], 0))
-	grass_mat = ShaderMaterial.new()
-	grass_mat.shader = load("res://shaders/grass.gdshader")
-	grass_mat.set_shader_parameter("field", ImageTexture.create_from_image(img))
-	grass_mat.set_shader_parameter("field_origin", Vector2(-HALF - 0.5, -HALF - 0.5))
-	grass_mat.set_shader_parameter("field_size", float(n))
-	grass_mat.set_shader_parameter("h_min", h_min)
-	grass_mat.set_shader_parameter("h_range", span)
-	grass_mat.set_shader_parameter("spacing", spacing)
-	grass_mat.set_shader_parameter("radius", radius)
-	grass_mmi = MultiMeshInstance3D.new()
-	grass_mmi.name = "Grass"
-	grass_mmi.multimesh = mm
-	grass_mmi.material_override = grass_mat
-	grass_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(grass_mmi)
+			img.set_pixel(i, j, Color((heights[j * n + i] - h_min) / span, grass[j * n + i], grass_short[j * n + i]))
+	var field := ImageTexture.create_from_image(img)
+	var ga := _average(_tex("grass_1_c"), Color(0.28, 0.36, 0.14))
+	var gb := _average(_tex("grass_2_c"), Color(0.32, 0.38, 0.16))
+	var shader: Shader = load("res://shaders/grass.gdshader")
+	for layer in Main.grass_layers:
+		var L: Dictionary = layer
+		var mesh: Mesh = meshes.get(L.mesh)
+		if mesh == null:
+			push_warning("grass.glb has no %s" % L.mesh)
+			continue
+		var sp: float = L.spacing
+		var r_out: float = L.r_out + sp * 2.0
+		var r_in: float = maxf(0.0, L.get("r_in", 0.0) - L.get("band_in", 0.0) - sp * 2.0)
+		var cells := int(ceil(r_out / sp))
+		var offs := PackedVector2Array()
+		for j in range(-cells, cells + 1):
+			for i in range(-cells, cells + 1):
+				var d := Vector2(i, j).length() * sp
+				if d <= r_out and d >= r_in:
+					offs.append(Vector2(i, j))
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_custom_data = true
+		mm.mesh = mesh
+		mm.instance_count = offs.size()
+		for k in offs.size():
+			mm.set_instance_transform(k, Transform3D.IDENTITY)
+			mm.set_instance_custom_data(k, Color(offs[k].x, 0, offs[k].y, 0))
+		mm.custom_aabb = AABB(Vector3(-HALF, -50, -HALF), Vector3(SIZE, 200, SIZE))
+		var mat := ShaderMaterial.new()
+		mat.shader = shader
+		mat.set_shader_parameter("field", field)
+		mat.set_shader_parameter("field_origin", Vector2(-HALF - 0.5, -HALF - 0.5))
+		mat.set_shader_parameter("field_size", float(n))
+		mat.set_shader_parameter("h_min", h_min)
+		mat.set_shader_parameter("h_range", span)
+		mat.set_shader_parameter("ground_a", ga)
+		mat.set_shader_parameter("ground_b", gb)
+		mat.set_shader_parameter("spacing", sp)
+		mat.set_shader_parameter("r_in", L.get("r_in", 0.0))
+		mat.set_shader_parameter("band_in", L.get("band_in", 4.0))
+		mat.set_shader_parameter("r_out", L.r_out)
+		mat.set_shader_parameter("band_out", L.get("band_out", 5.0))
+		mat.set_shader_parameter("salt", L.get("salt", 0))
+		mat.set_shader_parameter("size", L.get("size", 1.0))
+		mat.set_shader_parameter("patch_freq", L.get("patch_freq", 0.0))
+		mat.set_shader_parameter("patch_cover", L.get("patch_cover", 1.0))
+		mat.set_shader_parameter("patch_fill", L.get("patch_fill", 1.0))
+		mat.set_shader_parameter("widen", L.get("widen", 0.0))
+		mat.set_shader_parameter("thin", L.get("thin", 1.0))
+		var mmi := MultiMeshInstance3D.new()
+		mmi.name = "Grass_" + String(L.mesh)
+		mmi.multimesh = mm
+		mmi.material_override = mat
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mmi)
+		grass_mats.append(mat)
+		grass_count += offs.size()
+	print("grass: %d clumps in %d layers" % [grass_count, grass_mats.size()])
+
+
+## A picture's average colour (in its own sRGB), for the grass to blend into the ground under it.
+func _average(tex: Texture2D, fallback: Color) -> Color:
+	if tex == null:
+		return fallback
+	var img := tex.get_image()
+	if img == null or img.is_empty():
+		return fallback
+	if img.is_compressed() and img.decompress() != OK:
+		return fallback
+	var sum := Color(0, 0, 0, 0)
+	var k := 0
+	var step := maxi(1, img.get_width() / 64)
+	for y in range(0, img.get_height(), step):
+		for x in range(0, img.get_width(), step):
+			sum += img.get_pixel(x, y)
+			k += 1
+	return Color(sum.r / k, sum.g / k, sum.b / k) if k > 0 else fallback
 
 
 func follow(pos: Vector3) -> void:
-	if grass_mat:
-		grass_mat.set_shader_parameter("center", pos)
+	for m in grass_mats:
+		m.set_shader_parameter("center", pos)
 	if motes:
 		motes.global_position = pos + Vector3(0, 2, 0)
 
@@ -610,6 +648,10 @@ func _build_motes() -> void:
 	m.emission_enabled = true
 	m.emission = Color(1, 0.95, 0.8)
 	m.emission_energy_multiplier = 0.6
+	# a mote drifting right past the lens would be a big soft blob: gone within 1 m of the camera, whole from 3 m
+	m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+	m.distance_fade_min_distance = 1.0
+	m.distance_fade_max_distance = 3.0
 	q.material = m
 	motes.draw_pass_1 = q
 	add_child(motes)
