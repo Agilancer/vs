@@ -1,6 +1,8 @@
 # You: one of the Bellmourn heroes in third person. Moves on the hero clips (bm gaits matched to your speed), fights with
 # the blows the bm game gives each style (src/sim/hero.js BLOWS: clip, rate, hit frames, damage, reach, knock), and has
-# four of the class's moves (src/core/heroes.js MOVES) on Q, E, R and F.
+# four of the class's moves (src/core/heroes.js MOVES) on Q, E, R and F. Spears, lances, mauls, daggers, bows and
+# boomerangs fight on the demo's own clips (tools/anim, keyed in Blender): their hit times come with the clip (a blow
+# without "hit" takes them from DB.clip_hits), and a clip with root motion carries the hero forward as it steps.
 class_name Player
 extends CharacterBody3D
 
@@ -14,21 +16,26 @@ const DMG_SCALE := 2.3
 
 # (src/sim/hero.js BLOWS, damage before DMG_SCALE)
 const BLOWS := {
-	"two_hand": [{"clip": "Sword_Attack", "rate": 0.95, "hit": [0.28], "dmg": 16, "reach": 2.4, "end": 0.55, "knock": 5},
-		{"clip": "Sword_Regular_B", "rate": 0.7, "hit": [0.47], "dmg": 15, "reach": 2.3, "knock": 4},
-		{"clip": "Sword_Regular_A", "rate": 0.62, "hit": [0.52], "dmg": 14, "reach": 2.4, "knock": 4}],
+	# the maul: a flat sweep right to left, up from low on the left, then over the top with a step (each flows into the next)
+	# (the sweep is cut at its follow-through, which is where the rising blow starts)
+	"two_hand": [{"clip": "TH_Sweep", "rate": 1.0, "dmg": 15, "reach": 2.5, "end": 0.64, "knock": 4, "lead": -1.0, "roll": 0.0, "trail_r": 1.7},
+		{"clip": "TH_Rising", "rate": 1.0, "dmg": 15, "reach": 2.4, "end": 0.85, "knock": 5, "vertical": true, "lead": -1.0, "roll": 0.5, "trail_r": 1.45},
+		{"clip": "TH_Overhead", "rate": 0.95, "dmg": 21, "reach": 2.7, "knock": 7, "arc": 80.0, "vertical": true, "trail_r": 1.9}],
 	"sword_board": [{"clip": "L_Chop", "rate": 1.5, "hit": [0.5], "dmg": 10, "reach": 2.1, "end": 0.78},
 		{"clip": "LP_Overhand_cleaver_downward_ch", "rate": 1.9, "hit": [0.27], "dmg": 10, "reach": 2.1, "end": 0.45},
 		{"clip": "L_ShieldJab", "rate": 1.1, "hit": [0.55], "dmg": 6, "reach": 1.5, "knock": 4}],
-	"lance": [{"clip": "Punch_Cross", "rate": 1.15, "hit": [0.42], "dmg": 14, "reach": 3.1, "thrust": true},
-		{"clip": "L_ShieldJab", "rate": 1.75, "from": 0.25, "hit": [0.55], "dmg": 7, "reach": 1.9, "knock": 5},
-		{"clip": "Punch_Cross", "rate": 1.35, "hit": [0.42], "dmg": 11, "reach": 2.9, "thrust": true}],
-	"daggers": [{"clip": "Sword_Regular_A", "rate": 1.5, "hit": [0.55], "dmg": 6, "reach": 1.6, "end": 0.8},
-		{"clip": "Sword_Regular_B", "rate": 1.5, "hit": [0.48], "dmg": 7, "reach": 1.6, "end": 0.8},
-		{"clip": "Melee_Hook", "rate": 1.1, "hit": [0.5], "dmg": 8, "reach": 1.5}],
-	"spear": [{"clip": "Punch_Cross", "rate": 1.2, "hit": [0.42], "dmg": 13, "reach": 2.9, "thrust": true},
-		{"clip": "Sword_Regular_B", "rate": 1.0, "hit": [0.48], "dmg": 12, "reach": 2.5, "end": 0.85},
-		{"clip": "Punch_Cross", "rate": 1.5, "hit": [0.42], "dmg": 9, "reach": 2.6, "thrust": true}],
+	# the lance: couched thrust from behind the board, a bash with the board, a thrust driven down over the top
+	"lance": [{"clip": "LA_Thrust", "rate": 1.0, "dmg": 14, "reach": 3.3, "thrust": true, "end": 0.9, "trail_r": 3.0},
+		{"clip": "LA_Bash", "rate": 1.0, "dmg": 7, "reach": 1.9, "knock": 5, "end": 0.86, "trail": false},
+		{"clip": "LA_Overhand", "rate": 1.05, "dmg": 12, "reach": 3.1, "thrust": true, "end": 0.9, "trail_r": 2.8}],
+	# twin daggers: a cut, a backhand cut the other way, then a stepping stab
+	"daggers": [{"clip": "DG_Slash", "rate": 1.0, "dmg": 6, "reach": 1.7, "end": 0.9, "lead": -1.0, "roll": -0.25, "trail_r": 1.0},
+		{"clip": "DG_Backhand", "rate": 1.0, "dmg": 7, "reach": 1.7, "end": 0.9, "lead": 1.0, "roll": 0.25, "trail_r": 1.0},
+		{"clip": "DG_Stab", "rate": 1.0, "dmg": 9, "reach": 1.9, "thrust": true, "knock": 3, "trail_r": 1.1}],
+	# the spear: a quick jab, a sweep of the shaft, then the lunge (a long step in behind the point)
+	"spear": [{"clip": "SP_Jab", "rate": 1.0, "dmg": 11, "reach": 3.0, "thrust": true, "end": 0.85, "trail_r": 2.2},
+		{"clip": "SP_Sweep", "rate": 1.05, "dmg": 12, "reach": 2.9, "end": 0.85, "knock": 4, "lead": -1.0, "roll": 0.0, "trail_r": 2.2},
+		{"clip": "SP_Lunge", "rate": 0.95, "dmg": 18, "reach": 3.6, "thrust": true, "knock": 6, "trail_r": 2.6}],
 	"boomerang": [{"clip": "Punch_Jab", "rate": 1.15, "hit": [0.4], "dmg": 6, "reach": 1.5},
 		{"clip": "L_SnapKick", "rate": 1.1, "hit": [0.6], "dmg": 6, "reach": 1.7, "knock": 5}],
 	"blade": [{"clip": "Sword_Regular_A", "rate": 0.85, "hit": [0.55], "dmg": 9, "reach": 2.1},
@@ -36,8 +43,8 @@ const BLOWS := {
 		{"clip": "L_Slash", "rate": 1.1, "hit": [0.65], "dmg": 10, "reach": 2.1}],
 	"bow": [{"clip": "L_SnapKick", "rate": 1.1, "hit": [0.6], "dmg": 5, "reach": 1.7, "knock": 6}],
 	"ninja": [{"clip": "L_SnapKick", "rate": 1.15, "hit": [0.6], "dmg": 8, "reach": 1.8, "knock": 4},
-		{"clip": "Sword_Regular_A", "rate": 1.6, "hit": [0.55], "dmg": 6, "reach": 1.6, "end": 0.8},
-		{"clip": "Sword_Regular_B", "rate": 1.6, "hit": [0.48], "dmg": 7, "reach": 1.6, "end": 0.8},
+		{"clip": "DG_Slash", "rate": 1.15, "dmg": 6, "reach": 1.7, "end": 0.9, "lead": -1.0, "roll": -0.25, "trail_r": 1.0},
+		{"clip": "DG_Backhand", "rate": 1.15, "dmg": 7, "reach": 1.7, "end": 0.9, "lead": 1.0, "roll": 0.25, "trail_r": 1.0},
 		{"clip": "LP_front_kick_01", "rate": 1.1, "hit": [0.45], "dmg": 8, "reach": 1.8, "knock": 3}],
 }
 const HP := {"paladin": 170, "lancer": 180, "archer": 120, "rogue": 125, "ninja": 120, "dragoon": 150, "boomerang": 135, "bard": 130}
@@ -65,6 +72,7 @@ var act := {}
 var queued := false
 var combo := 0
 var combo_t := 0.0
+var aim_forward := false   # throw and shoot straight ahead when no foe is near, not where the camera looks
 var yaw := 0.0
 var invuln := 0.0
 var blocking := false
@@ -311,7 +319,7 @@ func _tick_free(delta: float, wish: Vector3) -> void:
 		if flat > 0.3:
 			yaw = cam_yaw
 	elif aiming:
-		body.play("Spell_Simple_Idle_Loop", 0.15)
+		body.play("BW_Aim", 0.15)   # the bow up and drawn
 	elif flat > 0.4:
 		var clip := "A_sprint" if sprint and flat > RUN + 0.5 else ("A_run" if flat > 3.2 else "A_jog")
 		body.play(clip, 0.2, body.gait_rate(clip, flat))
@@ -339,11 +347,13 @@ func _dmg_mult() -> float:
 
 # ---- actions: a clip with timed events ----------------------------------------------------------------------------------------
 
-## clip at rate; lasts (clip length / rate) * end; events: [[fraction, Callable]]; lunge: m/s forward while it plays.
+## clip at rate, played from "from" to "end" (fractions of it); events: [[fraction of that, Callable]]; lunge: m/s
+## forward while it plays. A clip with root motion (DB.clip_root) also carries the hero forward as its body steps.
 func start_act(clip: String, rate: float, events: Array, opts := {}) -> void:
-	var dur: float = body.clip_len(clip) / rate * float(opts.get("end", 1.0))
 	var from: float = float(opts.get("from", 0.0))
-	act = {"clip": clip, "t": 0.0, "dur": dur * (1.0 - from), "events": events, "fired": [], "lunge": float(opts.get("lunge", 0.0)),
+	var dur: float = body.clip_len(clip) / rate * (float(opts.get("end", 1.0)) - from)
+	act = {"clip": clip, "t": 0.0, "dur": dur, "events": events, "fired": [], "lunge": float(opts.get("lunge", 0.0)),
+		"rate": rate, "clip_t0": body.clip_len(clip) * from, "root_was": DB.clip_root(clip, body.clip_len(clip) * from),
 		"lunge_until": float(opts.get("lunge_until", 0.5)), "move": float(opts.get("move", 0.0)), "on_end": opts.get("on_end"), "combo": opts.get("combo", false),
 		"dir": opts.get("dir", Vector3.ZERO), "speed": float(opts.get("speed", 0.0))}
 	state = "act"
@@ -366,6 +376,11 @@ func _tick_act(delta: float, wish: Vector3) -> void:
 		v = act.dir * act.speed
 	elif act.lunge > 0.0 and u < act.lunge_until:
 		v = forward() * act.lunge * (1.0 - u / act.lunge_until)
+	# root motion: the clip's own way forward, at this body's size
+	var root_now := DB.clip_root(act.clip, act.clip_t0 + act.t * act.rate)
+	if delta > 0.0 and act.speed <= 0.0:
+		v += forward() * (root_now - act.root_was) * body.motion_scale / delta
+	act.root_was = root_now
 	if act.move > 0.0:
 		v += wish * act.move
 	velocity.x = v.x
@@ -406,15 +421,19 @@ func attack() -> void:
 	combo_t = 1.4
 	_face_target(float(b.reach) + 2.5)
 	var events := []
-	for h in b.hit:
-		events.append([float(h) / float(b.get("end", 1.0)), _melee.bind(b)])
-	start_act(b.clip, float(b.rate) * (1.15 if buffs.has("war") else 1.0), events, {"end": float(b.get("end", 1.0)), "from": float(b.get("from", 0.0)), "lunge": 3.0, "combo": true})
+	var from := float(b.get("from", 0.0))
+	var end := float(b.get("end", 1.0))
+	for h in (b.hit if b.has("hit") else DB.clip_hits(b.clip)):
+		events.append([(float(h) - from) / (end - from), _melee.bind(b)])
+	# a clip that steps on its own (root motion) needs no extra push; the old clips get the bm lunge
+	var lunge := 0.0 if DB.clip_meta.get(b.clip, {}).get("root") != null else 3.0
+	start_act(b.clip, float(b.rate) * (1.15 if buffs.has("war") else 1.0), events, {"end": end, "from": from, "lunge": lunge, "combo": true})
 
 
 func _melee(b: Dictionary) -> void:
 	var reach: float = b.reach
 	var thrust: bool = b.get("thrust", false)
-	var arc := 50.0 if thrust else 150.0
+	var arc: float = float(b.get("arc", 50.0 if thrust else 150.0))
 	var dmg: float = float(b.dmg) * _dmg_mult()
 	var crit := false
 	if buffs.has("vanish"):
@@ -422,12 +441,20 @@ func _melee(b: Dictionary) -> void:
 		crit = true
 		_break_vanish()
 	var n := _hit_arc(reach, arc, dmg, float(b.get("knock", 2.5)), _class_color(), crit)
+	# the trail follows the blow: a streak for a thrust, a standing arc for an overhead, otherwise a band swept the way the
+	# blow went ("lead": the side it finished on) and tilted the way it travelled ("roll": the right side down if > 0)
 	var xf := Transform3D(Basis(Vector3.UP, yaw), global_position + Vector3(0, 1.1, 0))
-	if thrust:
-		xf = xf.rotated_local(Vector3.FORWARD, 0.0)
-		FX.slash(xf, _class_color(), reach + 0.4, 18.0, 0.18)
+	var tr := float(b.get("trail_r", reach))   # the weapon head's own radius, not the blow's reach
+	if not b.get("trail", true):
+		pass
+	elif thrust:
+		FX.slash(xf.translated_local(Vector3(0, 0.05, 0)), _class_color(), tr, 0.0, 0.14, true)
+	elif b.get("vertical", false):
+		var up := xf.translated_local(Vector3(0, 0.25, 0)).rotated_local(Vector3.FORWARD, float(b.get("roll", 0.0)))
+		FX.slash(up, _class_color(), tr, arc, 0.18, false, float(b.get("lead", 1.0)), true)
 	else:
-		FX.slash(xf.rotated_local(Vector3.FORWARD, randf_range(-0.5, 0.5)), _class_color(), reach + 0.2, arc * 0.8, 0.2)
+		var roll := float(b.get("roll", randf_range(-0.15, 0.15)))
+		FX.slash(xf.rotated_local(Vector3.FORWARD, roll), _class_color(), tr, arc * 0.75, 0.16, false, float(b.get("lead", 1.0)))
 	if n > 0:
 		shake = 0.5
 
@@ -618,10 +645,18 @@ func _throw_at(clip: String, rate: float, release: float, fn: Callable) -> void:
 	start_act(clip, rate, [[release, fn]], {"end": 0.8})
 
 
+## Where a clip's first hit falls in an act that plays it from "from" to "end" (fractions of the clip).
+func _hit_at(clip: String, from := 0.0, end := 1.0) -> float:
+	var hs := DB.clip_hits(clip, [0.5])
+	return clampf((float(hs[0]) - from) / (end - from), 0.0, 1.0)
+
+
 func _aim_dir(from: Vector3) -> Vector3:
 	var e := _nearest_enemy(30.0, 40.0)
 	if e:
 		return (e.center() - from).normalized()
+	if aim_forward:   # (the move films: the camera looks from the side, so its aim would send things off sideways)
+		return (forward() + Vector3(0, 0.04, 0)).normalized()
 	var p := aim_point(80.0)
 	var d := p - from
 	if d.length() < 2.0:
@@ -749,21 +784,22 @@ func _sk_shield_wall() -> void:
 
 func _sk_shield_bash() -> void:
 	_face_target(4.0)
-	start_act("L_ShieldJab", 1.3, [[0.5, func():
+	start_act("LA_Bash", 1.0, [[_hit_at("LA_Bash", 0.0, 0.86), func():
 		var n := _hit_arc(3.0, 140.0, 16.0 * _dmg_mult(), 9.0, Color(0.6, 0.8, 1))
 		for e in get_tree().get_nodes_in_group("enemies"):
 			if e.alive() and e.global_position.distance_to(global_position) < 3.4:
 				e.stagger(1.4)
 		FX.ring(global_position + forward() * 1.5, Color(0.7, 0.85, 1), 3.0, 0.35)
 		if n > 0:
-			shake = 0.8]], {"lunge": 3.0})
+			shake = 0.8]], {"lunge": 1.5, "lunge_until": 0.35, "end": 0.86})
 
 
 func _sk_lance_thrust() -> void:
 	_face_target(6.0)
-	start_act("Punch_Cross", 1.0, [[0.42, func():
+	# its own clip (a deep chamber and a long drive behind the point), not the combo's opening thrust
+	start_act("LA_Drive", 0.9, [[_hit_at("LA_Drive", 0.0, 0.9), func():
 		_hit_arc(4.8, 40.0, 34.0 * _dmg_mult(), 7.0, Color(0.6, 0.8, 1))
-		FX.slash(Transform3D(Basis(Vector3.UP, yaw), global_position + Vector3(0, 1.2, 0)), Color(0.6, 0.85, 1), 5.0, 10.0, 0.25)]], {"lunge": 5.0})
+		FX.slash(Transform3D(Basis(Vector3.UP, yaw), global_position + Vector3(0, 1.15, 0)), Color(0.6, 0.85, 1), 5.0, 8.0, 0.2, true)]], {"lunge": 3.0, "lunge_until": 0.4, "end": 0.9})
 
 
 # archer --------------------------------------------------------------------------------------------------------------------------
@@ -789,17 +825,19 @@ func _shoot_arrow() -> void:
 	if not aiming:
 		_face_target(30.0)
 	var aimed := aiming
-	start_act("Spell_Simple_Shoot", 1.7, [[0.45, func():
+	# from the hip: the whole draw; already aiming (BW_Aim holds the draw): straight to the loose
+	var from := 0.42 if aimed else 0.0
+	start_act("BW_Shoot", 1.0 if aimed else 1.3, [[_hit_at("BW_Shoot", from), func():
 		var at := body.hand_pos("l") + Vector3(0, 0.05, 0)
 		var dir := (aim_point() - at).normalized() if aimed else _aim_dir(at)
-		_arrow(at, dir, (17.0 if not aimed else 26.0) * _dmg_mult() / DMG_SCALE * 2.0)]], {"move": 2.5 if aimed else 0.0, "combo": true})
+		_arrow(at, dir, (17.0 if not aimed else 26.0) * _dmg_mult() / DMG_SCALE * 2.0)]], {"from": from, "end": 0.85, "move": 2.5 if aimed else 0.0, "combo": true})
 	if aimed:
 		yaw = cam_yaw
 
 
 func _sk_volley() -> void:
 	_face_target(30.0)
-	start_act("Spell_Simple_Shoot", 1.4, [[0.45, func():
+	start_act("BW_Shoot", 1.15, [[_hit_at("BW_Shoot"), func():
 		var at := body.hand_pos("l")
 		var base := _aim_dir(at)
 		for i in 7:
@@ -812,7 +850,7 @@ func _sk_rain_of_arrows() -> void:
 	if target.distance_to(global_position) > 40.0 or target.distance_to(global_position) < 4.0:
 		target = global_position + cam_forward() * 14.0
 	target.y = World.inst.height_at(target.x, target.z)
-	start_act("Spell_Simple_Shoot", 1.0, [[0.4, func():
+	start_act("BW_Sky", 1.0, [[_hit_at("BW_Sky"), func():
 		FX.ring(target, Color(0.5, 1, 0.6), 5.5, 0.6)
 		var shots := 40
 		for i in shots:
@@ -849,15 +887,21 @@ func _sk_snap_kick() -> void:
 
 func _sk_flurry() -> void:
 	_face_target(4.0)
-	var ev := []
-	for i in 6:
-		ev.append([0.12 + i * 0.13, func():
-			var crit := buffs.has("vanish")
-			_hit_arc(2.0, 140.0, 8.0 * _dmg_mult() * (3.0 if crit else 1.0), 1.5, _class_color(), crit)
-			if crit:
-				_break_vanish()
-			FX.slash(Transform3D(Basis(Vector3.UP, yaw), global_position + Vector3(0, 1.1, 0)).rotated_local(Vector3.FORWARD, randf_range(-1, 1)), _class_color(), 2.0, 120.0, 0.15)])
-	start_act("Sword_Regular_Combo", 1.5, ev, {"lunge": 2.0})
+	_flurry_cut(0, 6)
+
+
+## Six quick cuts, forehand and backhand in turn, each clip flowing into the next.
+func _flurry_cut(i: int, n: int) -> void:
+	var clip := "DG_Slash" if i % 2 == 0 else "DG_Backhand"
+	start_act(clip, 1.7, [[_hit_at(clip, 0.0, 0.8), func():
+		var crit := buffs.has("vanish")
+		_hit_arc(2.0, 140.0, 8.0 * _dmg_mult() * (3.0 if crit else 1.0), 1.5, _class_color(), crit)
+		if crit:
+			_break_vanish()
+		FX.slash(Transform3D(Basis(Vector3.UP, yaw), global_position + Vector3(0, 1.1, 0)).rotated_local(Vector3.FORWARD, -0.25 if i % 2 == 0 else 0.25), _class_color(), 1.0, 100.0, 0.13, false, -1.0 if i % 2 == 0 else 1.0)]],
+		{"end": 0.8, "blend": 0.05, "on_end": func():
+			if i + 1 < n and state == "free" and alive():
+				_flurry_cut(i + 1, n)})
 
 
 func _sk_vanish() -> void:
@@ -883,7 +927,7 @@ func _sk_backstab() -> void:
 	var to := e.global_position - global_position
 	yaw = atan2(-to.x, -to.z)
 	body.rotation.y = yaw
-	start_act("Melee_Hook", 1.2, [[0.5, func():
+	start_act("DG_Stab", 1.1, [[_hit_at("DG_Stab"), func():
 		var mult := 3.0 if buffs.has("vanish") else 1.5
 		if is_instance_valid(e) and e.alive():
 			e.take_damage(30.0 * _dmg_mult() * mult, global_position, 3.0, Color(1, 0.3, 0.3), true)
@@ -989,23 +1033,22 @@ func _sk_jump() -> void:
 func _sk_spear_barrage() -> void:
 	_face_target(5.0)
 	var ev := []
-	for i in 6:
-		ev.append([0.1 + i * 0.14, func():
-			_hit_arc(3.6, 45.0, 9.0 * _dmg_mult(), 1.5, Color(1, 0.5, 0.35))
-			FX.slash(Transform3D(Basis(Vector3.UP, yaw + randf_range(-0.2, 0.2)), global_position + Vector3(0, 1.2 + randf_range(-0.2, 0.2), 0)), Color(1, 0.55, 0.35), 3.8, 8.0, 0.12)])
-	start_act("Punch_Cross", 0.55, ev, {"lunge": 1.0})
-	act.events.append([0.0, func(): pass])
+	for h in DB.clip_hits("SP_Barrage"):
+		ev.append([h, func():
+			_hit_arc(3.6, 45.0, 13.0 * _dmg_mult(), 1.5, Color(1, 0.5, 0.35))
+			FX.slash(Transform3D(Basis(Vector3.UP, yaw + randf_range(-0.12, 0.12)), global_position + Vector3(0, 1.2 + randf_range(-0.15, 0.15), 0)), Color(1, 0.55, 0.35), 2.4, 0.0, 0.12, true)])
+	start_act("SP_Barrage", 1.0, ev)   # it steps in on its own (root motion)
 
 
 func _sk_sweep() -> void:
-	start_act("Sword_Regular_B", 0.9, [[0.45, func():
+	start_act("SP_Sweep", 0.85, [[_hit_at("SP_Sweep", 0.0, 0.85), func():
 		_hit_arc(3.4, 360.0, 22.0 * _dmg_mult(), 7.0, Color(1, 0.5, 0.35))
 		FX.slash(Transform3D(Basis(Vector3.UP, yaw), global_position + Vector3(0, 1.0, 0)), Color(1, 0.55, 0.35), 3.4, 359.0, 0.3)
 		shake = 0.6]], {"end": 0.85})
 
 
 func _sk_spear_throw() -> void:
-	_throw_at("OverhandThrow", 1.4, 0.42, func():
+	_throw_at("SP_Throw", 1.1, _hit_at("SP_Throw", 0.0, 0.8), func():
 		var at := body.hand_pos("r") + Vector3(0, 0.2, 0)
 		var dir := _aim_dir(at)
 		body.show_item("main", false)
@@ -1020,7 +1063,12 @@ func _sk_spear_throw() -> void:
 		p.knock = 6.0
 		p.life = 1.4
 		p.color = Color(1, 0.55, 0.35)
-		p.on_done = func(): if is_instance_valid(self): body.show_item("main", true))
+		# the spear comes back to the hand as the throw recovers (a flick of light, and it is there again)
+		var back := maxf(0.12, float(act.get("dur", 0.3)) - float(act.get("t", 0.0)) - 0.05)
+		get_tree().create_timer(back).timeout.connect(func():
+			if is_instance_valid(self) and body:
+				body.show_item("main", true)
+				FX.flash(body.hand_pos("r"), Color(1, 0.75, 0.55), 0.6, 1.4, 0.25)))
 
 
 ## Up into the air and down on a spot: rise for half, fall for half; the landing hits.
@@ -1091,7 +1139,8 @@ func _boomerang(side_hand: String, dir: Vector3, curve: float, dmg: float) -> vo
 
 func _throw_boomerang() -> void:
 	var hand := "r" if not out_main else "l"
-	_throw_at("OverhandThrow", 1.6, 0.4, func():
+	var clip := "BM_Throw" if hand == "r" else "BM_ThrowL"
+	_throw_at(clip, 1.25, _hit_at(clip, 0.0, 0.8), func():
 		_boomerang(hand, _aim_dir(body.hand_pos(hand)), 1.0 if hand == "r" else -1.0, 15.0 * _dmg_mult()))
 
 
@@ -1099,10 +1148,14 @@ func _sk_double_throw() -> void:
 	if out_main or out_off:
 		cds["Q"] = 0.3
 		return
-	_throw_at("OverhandThrow", 1.4, 0.4, func():
-		var d := _aim_dir(body.hand_pos("r"))
-		_boomerang("r", d, 1.0, 15.0 * _dmg_mult())
-		_boomerang("l", d, -1.0, 15.0 * _dmg_mult()))
+	# right, then left straight after: two sidearm throws that cross on the way out
+	_throw_at("BM_Throw", 1.5, _hit_at("BM_Throw", 0.0, 0.62), func():
+		_boomerang("r", _aim_dir(body.hand_pos("r")), 1.0, 15.0 * _dmg_mult()))
+	act.dur = body.clip_len("BM_Throw") / 1.5 * 0.62
+	act.on_end = func():
+		if state == "free" and alive():
+			_throw_at("BM_ThrowL", 1.5, _hit_at("BM_ThrowL", 0.0, 0.8), func():
+				_boomerang("l", _aim_dir(body.hand_pos("l")), -1.0, 15.0 * _dmg_mult()))
 
 
 func _sk_boomerang_storm() -> void:
@@ -1123,7 +1176,7 @@ func _sk_boomerang_storm() -> void:
 
 
 func _sk_ricochet() -> void:
-	_throw_at("OverhandThrow", 1.5, 0.4, func():
+	_throw_at("BM_Throw", 1.2, _hit_at("BM_Throw", 0.0, 0.8), func():
 		var at := body.hand_pos("r")
 		var p := Projectile.make("chain", at).with_model(body.items.main, 1.2).glow(_class_color(), 1.5, 3.0)
 		p.vel = _aim_dir(at) * 24.0
