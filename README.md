@@ -1,7 +1,7 @@
 # vs
 
 Combat prototypes for a new fantasy RPG, built on Hollowbound's sprites. Plain JavaScript on a 2D canvas,
-no build step, no dependencies.
+no build step, no dependencies. The exception is Bellmourn Ruins, a Godot project exported for the browser.
 
 ```bash
 python3 -m http.server 8300     # from the repo root, then open http://localhost:8300/
@@ -65,6 +65,41 @@ from his hand. Touch buttons appear on a phone.
 Balance was set with a script, not by hand: standing beside the set-down lantern and striking wins about
 three times in four with little life left; standing far from it, or never setting it down, loses.
 `window.LANTERN` exposes the state and `step()` for such scripts.
+
+## Bellmourn Ruins (`ruins/`, made in Godot 4.7)
+A third-person action RPG demo built from the Bellmourn heroes. Play it at
+<https://agilancer.github.io/vs/ruins/> on a computer or a phone (the download is about 130 MB). The Godot project is
+in `ruins-godot/`.
+
+- **The heroes.** All 44 Bellmourn bodies in eight classes: Paladin, Lancer, Archer, Rogue, Ninja, Dragoon,
+  Boomerang Knight and Bard. Each wears its six armour pieces (head, shoulders, chest, arms, legs, feet), and any
+  piece can be swapped for the same piece of another body of the same class and sex. The weapon, off hand, back
+  shield, bowstring and lute can be swapped for others of the same kind. Every body moves on the shared bm hero
+  clips with its own height and stride.
+- **The fighting.** Each style has its own combo (maul, sword and board, lance, daggers, spear, blade, kicks and
+  fists, bow) and each class has four moves of its own: thrown and orbiting hammers, Consecration and Holy Light; a
+  lance Charge, Shield Wall and Shield Bash; Volley, Rain of Arrows and Kite; Flurry, Vanish and Backstab; Throwing
+  Stars, Shadow Step and Leaping Kick; the Dragoon's Jump; boomerangs that come home; and three songs. Monsters come
+  out of ten shrines around a 520 m field, with a champion at the stone circle.
+- **The land.** Green grass, groves, rocks, paths and castle ruins modelled in Blender: a curtain wall with towers,
+  a gatehouse, the keep, a chapel, a watchtower, a wall gate and a stone circle. It is always noon.
+
+| | Computer | Phone or tablet |
+|---|---|---|
+| Move | `WASD`, `Shift` sprints | left thumb: a stick appears; push it to the rim to sprint |
+| Camera | mouse; the wheel zooms | drag with the right thumb |
+| Attack | left click (keep clicking for the combo) | hold Attack; drag it to aim |
+| Block / aim | hold right click | hold Guard / Aim |
+| Skills | `Q` `E` `R` `F` | the four buttons around Attack |
+| Roll, jump | `Ctrl` or `C`; `Space` | Roll, Jump |
+| Pause | `Esc` | the pause button |
+
+Phones get lighter shadows and grass and fewer monsters at once. To play the project on a desktop, open
+`ruins-godot/` in Godot 4.7.2, or run `godot --path ruins-godot`. To rebuild the browser export, run
+`py -3 ruins-godot/tools/build_web.py ruins` (set its `GODOT` path first). It exports from a copy of the project
+whose pictures are stored as WebP and whose animation library keeps only the 34 clips the demo plays. That keeps
+`index.pck` under GitHub's 100 MB file limit. `godot --path ruins-godot -- --test` plays every class headless and
+prints what happened.
 
 ## Seven Worlds (`sevenworlds/`)
 The earlier prototype: one fight run in seven dice-divergent copies under one input. Kept for reference.

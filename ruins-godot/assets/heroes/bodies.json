@@ -1,0 +1,970 @@
+{
+ "archer_f1": {
+  "slots": [
+   "helm",
+   "shoulders",
+   "chest",
+   "arms",
+   "legs",
+   "boots"
+  ],
+  "height": 1.76,
+  "pelvisBase": [
+   0.0,
+   3.614534966841032e-08,
+   1.0560002428645057
+  ],
+  "pelvisRest": [
+   0.0,
+   0.05010002851486206,
+   0.916700005531311
+  ],
+  "motionScale": 1.1074220752929136
+ },
+ "archer_f2": {
+  "slots": [
+   "helm",
+   "shoulders",
+   "chest",
+   "arms",
+   "legs",
+   "boots"
+  ],
+  "height": 1.76,
+  "pelvisBase": [
+   0.0,
+   3.586519254865204e-08,
+   1.0478153452436776
+  ],
+  "pelvisRest": [
+   0.0,
+   0.05010002851486206,
+   0.916700005531311
+  ],
+  "motionScale": 1.0842302232410765
+ },
+ "archer_f3": {
+  "slots": [
+   "helm",
+   "shoulders",
+   "chest",
+   "arms",
+   "legs",
+   "boots"
+  ],
+  "height": 1.76,
+  "pelvisBase": [
+   0.0,
+   3.532856061691671e-08,
+   1.0321374376998307
+  ],
+  "pelvisRest": [
+   0.0,
+   0.05010002851486206,
+   0.916700005531311
+  ],
+  "motionScale": 1.0725801568458666
+ },
+ "archer_f4": {
+  "slots": [
+   "helm",
+   "shoulders",
+   "chest",
+   "arms",
+   "legs",
+   "boots"
+  ],
+  "height": 1.76,
+  "pelvisBase": [
+   0.0,
+   3.557142695190497e-08,
+   1.0392328707523253
+  ],
+  "pelvisRest": [
+   0.0,
+   0.05010002851486206,
+   0.916700005531311
+  ],
+  "motionScale": 1.0892959001366804
+ },
+ "archer_f5": {
+  "slots": [
+   "helm",
+   "shoulders",
+   "chest",
+   "arms",
+   "legs",
+   "boots"
+  ],
+  "height": 1.76,
+  "pelvisBase": [
+   0.0,
+   3.581421069837939e-08,
+   1.0463258909497375
+  ],
+  "pelvisRest": [
+   0.0,
+   0.05010002851486206,
+   0.916700005531311
+  ],
+  "motionScale": 1.084740016423485
+ },
+ "archer_f6": {
+  "slots": [
+   "helm",
+   "shoulders",
+   "chest",
+   "arms",
+   "legs",
+   "boots"
+  ],
+  "height": 1.76,
+  "pelvisBase": [
+   0.0,
+   3.6105181562171174e-08,
+   1.0548267162467506
+  ],
+  "pelvisRest": [
+   0.0,
+   0.05010002851486206,
+   0.916700005531311
+  ],
+  "motionScale": 1.1061914039069671
+ },
+ "bard_f1": {
+  "slots": [
+   "helm",
+   "shoulders",
+   "chest",
+   "arms",
+   "legs",
+   "boots"
+  ],
+  "height": 1.76,
+  "pelvisBase": [
+   0.0,
+   3.522294962456297e-08,
+   1.029051972083982
+  ],
+  "pelvisRest": [
+   0.0,
+   0.05010002851486206,
+   0.916700005531311
+  ],
+  "motionScale": 1.0903575131886805
+ },
+ "bard_f2": {
+  "slots": [
+   "helm",
+   "shoulders",
+   "chest",
+   "arms",
+   "legs",
+   "boots"
+  ],
+  "height": 1.76,
+  "pelvisBase": [
+   0.0,
+   3.54911946089579e-08,
+   1.0368888521049768
+  ],
+  "pelvisRest": [
+   0.0,
+   0.05010002851486206,
+   0.916700005531311
+  ],
+  "motionScale": 1.0977711554405332
+ },
+ "bard_f3": {
+  "slots": [
+   "helm",
+   "shoulders",
+   "chest",
+   "arms",
+   "legs",
+   "boots"
+  ],
+  "height": 1.76,
+  "pelvisBase": [
+   0.0,
+   3.496692942907166e-08,
+   1.0215722439558204
+  ],
+  "pelvisRest": [
+   0.0,
+   0.05010002851486206,
+   0.916700005531311
+  ],
+  "motionScale": 1.0824321819300136
+ },
+ "bard_m1": {
+  "slots": [
+   "helm",
+   "shoulders",
+   "chest",
+   "arms",
+   "legs",
+   "boots"
+  ],
+  "height": 1.88,
+  "pelvisBase": [
+   0.0,
+   3.6400102329720215e-08,
+   1.063442939495789
+  ],
+  "pelvisRest": [
+   0.0,
+   0.05010002851486206,
+   0.916700005531311
+  ],
+  "motionScale": 1.1294552160791953
+ },
+ "bard_m2": {
+  "slots": [
+   "helm",
+   "shoulders",
+   "chest",
+   "arms",
+   "legs",
+   "boots"
+  ],
+  "height": 1.88,
+  "pelvisBase": [
+   0.0,
+   3.7367554920986816e-08,
+   1.0917074377150517
+  ],
+  "pelvisRest": [
+   0.0,
+   0.05010002851486206,
+   0.916700005531311
+  ],
+  "motionScale": 1.1811094311028354
+ },
+ "bard_m3": {
+  "slots": [
+   "helm",
+   "shoulders",
+   "chest",
+   "arms",
+   "legs",
+   "boots"
+  ],
+  "height": 1.88,
+  "pelvisBase": [
+   0.0,
+   3.616493498579592e-08,
+   1.0565724354177803
+  ],
+  "pelvisRest": [
+   0.0,
+   0.05010002851486206,
+   0.916700005531311
+  ],
+  "motionScale": 1.1255822557690953
+ },
+ "boomerang_f1": {
+  "slots": [
+   "helm",
+   "shoulders",
+   "chest",
+   "arms",
+   "legs",
+   "boots"
+  ],
+  "height": 1.76,
+  "pelvisBase": [
+   0.0,
+   3.617509170015506e-08,
+   1.0568691677202298
+  ],
+  "pelvisRest": [
+   0.0,
+   0.05010002851486206,
+   0.916700005531311
+  ],
+  "motionScale": 1.08995343292739
+ },
+ "boomerang_f2": {
+  "slots": [
+   "helm",
+   "shoulders",
+   "chest",
+   "arms",
+   "legs",
+   "boots"
+  ],
+  "height": 1.76,
+  "pelvisBase": [
+   0.0,
+   3.687431486745769e-08,
+   1.0772972405224523
+  ],
+  "pelvisRest": [
+   0.0,
+   0.05010002851486206,
+   0.916700005531311
+  ],
+  "motionScale": 1.1118544570170423
+ },
+ "boomerang_f3": {
+  "slots": [
+   "helm",
+   "shoulders",
+   "chest",
+   "arms",
+   "legs",
+   "boots"
+  ],
+  "height": 1.76,
+  "pelvisBase": [
+   0.0,
+   3.671354377924492e-08,
+   1.0726002515665904
+  ],
+  "pelvisRest": [
+   0.0,
+   0.05010002851486206,
+   0.916700005531311
+  ],
+  "motionScale": 1.0917607722135494
+ },
+ "boomerang_m1": {
+  "slots": [
+   "helm",
+   "shoulders",
+   "chest",
+   "arms",
+   "legs",
+   "boots"
+  ],
+  "height": 1.88,
+  "pelvisBase": [
+   0.0,
+   3.657909354631632e-08,
+   1.0686722364850305
+  ],
+  "pelvisRest": [
+   0.0,
+   0.05010002851486206,
+   0.916700005531311
+  ],
+  "motionScale": 1.1353923264160322
+ },
+ "boomerang_m2": {
+  "slots": [
+   "helm",
+   "shoulders",
+   "chest",
+   "arms",
+   "legs",
+   "boots"
+  ],
+  "height": 1.88,
+  "pelvisBase": [
+   0.0,
+   3.699649518340691e-08,
+   1.0808667852771512
+  ],
+  "pelvisRest": [
+   0.0,
+   0.05010002851486206,
+   0.916700005531311
+  ],
+  "motionScale": 1.1504839621474625
+ },
+ "boomerang_m3": {
+  "slots": [
+   "helm",
+   "shoulders",
+   "chest",
+   "arms",
+   "legs",
+   "boots"
+  ],
+  "height": 1.88,
+  "pelvisBase": [
+   0.0,
+   3.6905576918307405e-08,
+   1.0782105733188587
+  ],
+  "pelvisRest": [
+   0.0,
+   0.05010002851486206,
+   0.916700005531311
+  ],
+  "motionScale": 1.1476566671470927
+ },
+ "dragoon_f1": {
+  "slots": [
+   "helm",
+   "shoulders",
+   "chest",
+   "arms",
+   "legs",
+   "boots"
+  ],
+  "height": 1.76,
+  "pelvisBase": [
+   0.0,
+   3.351727523018447e-08,
+   0.9792200409715369
+  ],
+  "pelvisRest": [
+   0.0,
+   0.05010002851486206,
+   0.916700005531311
+  ],
+  "motionScale": 1.0092870953415745
+ },
+ "dragoon_f2": {
+  "slots": [
+   "helm",
+   "shoulders",
+   "chest",
+   "arms",
+   "legs",
+   "boots"
+  ],
+  "height": 1.76,
+  "pelvisBase": [
+   0.0,
+   3.498302457514379e-08,
+   1.022042469816603
+  ],
+  "pelvisRest": [
+   0.0,
+   0.05010002851486206,
+   0.916700005531311
+  ],
+  "motionScale": 1.0750269467243032
+ },
+ "dragoon_f3": {
+  "slots": [
+   "helm",
+   "shoulders",
+   "chest",
+   "arms",
+   "legs",
+   "boots"
+  ],
+  "height": 1.76,
+  "pelvisBase": [
+   0.0,
+   3.509786518482785e-08,
+   1.0253975822399048
+  ],
+  "pelvisRest": [
+   0.0,
+   0.05010002851486206,
+   0.916700005531311
+  ],
+  "motionScale": 1.0864514526775928
+ },
+ "dragoon_f4": {
+  "slots": [
+   "helm",
+   "shoulders",
+   "chest",
+   "arms",
+   "legs",
+   "boots"
+  ],
+  "height": 1.76,
+  "pelvisBase": [
+   0.0,
+   3.582440999109882e-08,
+   1.0466238671953
+  ],
+  "pelvisRest": [
+   0.0,
+   0.05010002851486206,
+   0.916700005531311
+  ],
+  "motionScale": 1.0813872507833975
+ },
+ "dragoon_m1": {
+  "slots": [
+   "helm",
+   "shoulders",
+   "chest",
+   "arms",
+   "legs",
+   "boots"
+  ],
+  "height": 1.88,
+  "pelvisBase": [
+   0.0,
+   3.641604485506573e-08,
+   1.063908706483553
+  ],
+  "pelvisRest": [
+   0.0,
+   0.05010002851486206,
+   0.916700005531311
+  ],
+  "motionScale": 1.1146885592816402
+ },
+ "dragoon_m2": {
+  "slots": [
+   "helm",
+   "shoulders",
+   "chest",
+   "arms",
+   "legs",
+   "boots"
+  ],
+  "height": 1.88,
+  "pelvisBase": [
+   0.0,
+   3.736124717976793e-08,
+   1.0915231546379707
+  ],
+  "pelvisRest": [
+   0.0,
+   0.05010002851486206,
+   0.916700005531311
+  ],
+  "motionScale": 1.1562045153590925
+ },
+ "dragoon_m3": {
+  "slots": [
+   "helm",
+   "shoulders",
+   "chest",
+   "arms",
+   "legs",
+   "boots"
+  ],
+  "height": 1.88,
+  "pelvisBase": [
+   0.0,
+   3.7151932562096085e-08,
+   1.0854079478651963
+  ],
+  "pelvisRest": [
+   0.0,
+   0.05010002851486206,
+   0.916700005531311
+  ],
+  "motionScale": 1.1360852410303193
+ },
+ "dragoon_m4": {
+  "slots": [
+   "helm",
+   "shoulders",
+   "chest",
+   "arms",
+   "legs",
+   "boots"
+  ],
+  "height": 1.88,
+  "pelvisBase": [
+   0.0,
+   3.718474204982083e-08,
+   1.086366489622945
+  ],
+  "pelvisRest": [
+   0.0,
+   0.05010002851486206,
+   0.916700005531311
+  ],
+  "motionScale": 1.1476801847526439
+ },
+ "lancer_f1": {
+  "slots": [
+   "helm",
+   "shoulders",
+   "chest",
+   "arms",
+   "legs",
+   "boots"
+  ],
+  "height": 1.901,
+  "pelvisBase": [
+   0.0,
+   4.025707866282929e-08,
+   1.176125981210708
+  ],
+  "pelvisRest": [
+   0.0,
+   0.05010002851486206,
+   0.916700005531311
+  ],
+  "motionScale": 1.2209602112638458
+ },
+ "lancer_f2": {
+  "slots": [
+   "helm",
+   "shoulders",
+   "chest",
+   "arms",
+   "legs",
+   "boots"
+  ],
+  "height": 1.901,
+  "pelvisBase": [
+   0.0,
+   3.8290476560275734e-08,
+   1.1186709471062963
+  ],
+  "pelvisRest": [
+   0.0,
+   0.05010002851486206,
+   0.916700005531311
+  ],
+  "motionScale": 1.1743827161162914
+ },
+ "lancer_f3": {
+  "slots": [
+   "helm",
+   "shoulders",
+   "chest",
+   "arms",
+   "legs",
+   "boots"
+  ],
+  "height": 1.901,
+  "pelvisBase": [
+   0.0,
+   3.931806770446279e-08,
+   1.1486924161965602
+  ],
+  "pelvisRest": [
+   0.0,
+   0.05010002851486206,
+   0.916700005531311
+  ],
+  "motionScale": 1.1924808715753255
+ },
+ "lancer_m1": {
+  "slots": [
+   "helm",
+   "shoulders",
+   "chest",
+   "arms",
+   "legs",
+   "boots"
+  ],
+  "height": 2.03,
+  "pelvisBase": [
+   0.0,
+   3.98004593915862e-08,
+   1.162785674207101
+  ],
+  "pelvisRest": [
+   0.0,
+   0.05010002851486206,
+   0.916700005531311
+  ],
+  "motionScale": 1.2356710088137661
+ },
+ "lancer_m2": {
+  "slots": [
+   "helm",
+   "shoulders",
+   "chest",
+   "arms",
+   "legs",
+   "boots"
+  ],
+  "height": 2.03,
+  "pelvisBase": [
+   0.0,
+   4.175404505319378e-08,
+   1.2198604280008707
+  ],
+  "pelvisRest": [
+   0.0,
+   0.05010002851486206,
+   0.916700005531311
+  ],
+  "motionScale": 1.284289698870748
+ },
+ "lancer_m3": {
+  "slots": [
+   "helm",
+   "shoulders",
+   "chest",
+   "arms",
+   "legs",
+   "boots"
+  ],
+  "height": 2.03,
+  "pelvisBase": [
+   0.0,
+   4.200624405315279e-08,
+   1.2272285184371254
+  ],
+  "pelvisRest": [
+   0.0,
+   0.05010002851486206,
+   0.916700005531311
+  ],
+  "motionScale": 1.2883915149934435
+ },
+ "lancer_m4": {
+  "slots": [
+   "helm",
+   "shoulders",
+   "chest",
+   "arms",
+   "legs",
+   "boots"
+  ],
+  "height": 2.03,
+  "pelvisBase": [
+   0.0,
+   4.148015842877262e-08,
+   1.2118587253044137
+  ],
+  "pelvisRest": [
+   0.0,
+   0.05010002851486206,
+   0.916700005531311
+  ],
+  "motionScale": 1.2722557173307487
+ },
+ "ninja_m1": {
+  "slots": [
+   "helm",
+   "shoulders",
+   "chest",
+   "arms",
+   "legs",
+   "boots"
+  ],
+  "height": 1.842,
+  "pelvisBase": [
+   0.0,
+   3.5495298727346216e-08,
+   1.0370087554965488
+  ],
+  "pelvisRest": [
+   0.0,
+   0.05010002851486206,
+   0.916700005531311
+  ],
+  "motionScale": 1.117151362063874
+ },
+ "ninja_m2": {
+  "slots": [
+   "helm",
+   "shoulders",
+   "chest",
+   "arms",
+   "legs",
+   "boots"
+  ],
+  "height": 1.842,
+  "pelvisBase": [
+   0.0,
+   3.5441249078878967e-08,
+   1.0354296743026536
+  ],
+  "pelvisRest": [
+   0.0,
+   0.05010002851486206,
+   0.916700005531311
+  ],
+  "motionScale": 1.115450245561994
+ },
+ "ninja_m3": {
+  "slots": [
+   "helm",
+   "shoulders",
+   "chest",
+   "arms",
+   "legs",
+   "boots"
+  ],
+  "height": 1.842,
+  "pelvisBase": [
+   0.0,
+   3.5495298727346216e-08,
+   1.0370087554965488
+  ],
+  "pelvisRest": [
+   0.0,
+   0.05010002851486206,
+   0.916700005531311
+  ],
+  "motionScale": 1.117151362063874
+ },
+ "paladin_f1": {
+  "slots": [
+   "helm",
+   "shoulders",
+   "chest",
+   "arms",
+   "legs",
+   "boots"
+  ],
+  "height": 1.795,
+  "pelvisBase": [
+   0.0,
+   3.766725798492972e-08,
+   1.1004633775859987
+  ],
+  "pelvisRest": [
+   0.0,
+   0.05010002851486206,
+   0.916700005531311
+  ],
+  "motionScale": 1.1462812027257412
+ },
+ "paladin_f2": {
+  "slots": [
+   "helm",
+   "shoulders",
+   "chest",
+   "arms",
+   "legs",
+   "boots"
+  ],
+  "height": 1.795,
+  "pelvisBase": [
+   0.0,
+   3.650918244306737e-08,
+   1.0666297568109622
+  ],
+  "pelvisRest": [
+   0.0,
+   0.05010002851486206,
+   0.916700005531311
+  ],
+  "motionScale": 1.1214990904022881
+ },
+ "paladin_m1": {
+  "slots": [
+   "helm",
+   "shoulders",
+   "chest",
+   "arms",
+   "legs",
+   "boots"
+  ],
+  "height": 1.918,
+  "pelvisBase": [
+   0.0,
+   3.872005863628447e-08,
+   1.1312213520894285
+  ],
+  "pelvisRest": [
+   0.0,
+   0.05010002851486206,
+   0.916700005531311
+  ],
+  "motionScale": 1.195657106706232
+ },
+ "paladin_m2": {
+  "slots": [
+   "helm",
+   "shoulders",
+   "chest",
+   "arms",
+   "legs",
+   "boots"
+  ],
+  "height": 1.918,
+  "pelvisBase": [
+   0.0,
+   3.763515888455158e-08,
+   1.0995255900668293
+  ],
+  "pelvisRest": [
+   0.0,
+   0.05010002851486206,
+   0.916700005531311
+  ],
+  "motionScale": 1.1540891767832222
+ },
+ "rogue_m1": {
+  "slots": [
+   "helm",
+   "shoulders",
+   "chest",
+   "arms",
+   "legs",
+   "boots"
+  ],
+  "height": 1.842,
+  "pelvisBase": [
+   0.0,
+   3.7017358447124825e-08,
+   1.0814763135222831
+  ],
+  "pelvisRest": [
+   0.0,
+   0.05010002851486206,
+   0.916700005531311
+  ],
+  "motionScale": 1.1366380746139328
+ },
+ "rogue_m2": {
+  "slots": [
+   "helm",
+   "shoulders",
+   "chest",
+   "arms",
+   "legs",
+   "boots"
+  ],
+  "height": 1.842,
+  "pelvisBase": [
+   0.0,
+   3.5996032756560866e-08,
+   1.0516378920607836
+  ],
+  "pelvisRest": [
+   0.0,
+   0.05010002851486206,
+   0.916700005531311
+  ],
+  "motionScale": 1.1310151085905225
+ },
+ "rogue_m3": {
+  "slots": [
+   "helm",
+   "shoulders",
+   "chest",
+   "arms",
+   "legs",
+   "boots"
+  ],
+  "height": 1.842,
+  "pelvisBase": [
+   0.0,
+   3.5996032756560866e-08,
+   1.0516378920607836
+  ],
+  "pelvisRest": [
+   0.0,
+   0.05010002851486206,
+   0.916700005531311
+  ],
+  "motionScale": 1.1310151085905225
+ },
+ "rogue_m4": {
+  "slots": [
+   "helm",
+   "shoulders",
+   "chest",
+   "arms",
+   "legs",
+   "boots"
+  ],
+  "height": 1.842,
+  "pelvisBase": [
+   0.0,
+   3.634687413906691e-08,
+   1.0618878575067423
+  ],
+  "pelvisRest": [
+   0.0,
+   0.05010002851486206,
+   0.916700005531311
+  ],
+  "motionScale": 1.142816529453981
+ }
+}
